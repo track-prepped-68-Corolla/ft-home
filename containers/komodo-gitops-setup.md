@@ -238,7 +238,24 @@ Kept for reference, or for setting up another host such as mimir.
   ft komodo-deploy            # all stacks
   ```
 
+## Komodo's own credentials (`ft.komodo.sopsEnv`)
+
+Out of the box Komodo's JWT + webhook secrets and the `admin`/`admin` login are
+framework defaults baked into the Nix store. To move them into sops:
+
+1. In the Komodo UI, change the `admin` password (the init password only
+   applies to a fresh database).
+2. `./strix-dvm-runbook.sh komodo-env` — adds `komodo.env` to
+   `var/secrets/komodo.yaml` (random JWT/webhook secrets; DB password kept at
+   the value Postgres was initialised with). Commit + push.
+3. Only then set `ft.komodo.sopsEnv.enable = true;` in `vms/strix-dvm` and
+   `ft switch` — enabling it before the key exists breaks the guest's secrets.
+
 ## Notes
+
+- `ft komodo-apply` / `ft komodo-deploy [stack]` find the Komodo URL and API
+  key themselves (from `/etc/ft/komodo/strix-dvm.env`, written by
+  `ft.komodoApply`, reading the key via sudo) — no `KOMODO_*` exports needed.
 
 - `managed = false` in the generated sync means it never deletes resources it
   doesn't define. Flip it to `true` once you trust it as the single source of
