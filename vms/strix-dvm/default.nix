@@ -24,6 +24,13 @@ in
   # The tap interface (name + MAC) is auto-derived from the VM name by the guest
   # baseline, matching the host's ft.microvms lease — nothing to declare here.
 
+  # Sized for the five Komodo stacks (~23 containers: Komodo + Postgres,
+  # Jellyfin, AnythingLLM, Home Assistant, the Grafana/Loki/Tempo/Prometheus
+  # stack…). The guest-baseline default of 2 vCPU / 2 GiB swaps and wedges
+  # dockerd under that load.
+  microvm.vcpu = 8;
+  microvm.mem = 16384;
+
   microvm.volumes = [
     {
       image = "/var/lib/microvm/strix-dvm/docker.img";
