@@ -86,8 +86,10 @@ services:
       - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/jellyfin:/config
       - ${MEDIA_ROOT:-/srv/host-share/containers/media}/tv:/data/tv
       - ${MEDIA_ROOT:-/srv/host-share/containers/media}/movies:/data/movies
-    devices:
-      - /dev/dri:/dev/dri
+    # No GPU passthrough: strix-dvm is a microVM with no /dev/dri, and Docker
+    # refuses to create a container whose device is missing. Jellyfin
+    # transcodes on the CPU (8 vCPU). Re-add `devices: [/dev/dri:/dev/dri]`
+    # only on a host that actually has a render node.
     environment:
       - TZ=${TZ:-UTC}
 
