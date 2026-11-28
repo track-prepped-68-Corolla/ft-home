@@ -8,6 +8,7 @@
 #   ./strix-dvm-runbook.sh recipient   # guest host key -> age recipient -> .sops.yaml
 #   ./strix-dvm-runbook.sh secrets     # write + encrypt var/secrets/komodo.yaml
 #   ./strix-dvm-runbook.sh verify      # check secrets keys, Komodo and Caddy
+#   ./strix-dvm-runbook.sh komodo-env  # Komodo's own creds into komodo.yaml (ft.komodo.sopsEnv)
 #
 # Before `recipient`: ft.vmSecrets.enable (guest) + shareSecrets (host), `ft switch`.
 # After `secrets`:    fill media.env VPN blanks, ft.komodo.secrets.periphery.enable,
@@ -114,19 +115,53 @@ EOF
 }
 
 cmd_verify() {
+  local SSH=(ssh -o ConnectTimeout=10 "root@$GUEST")
   say "komodo.yaml top-level keys:"
   grep -oE '^[a-z_]+:|^    [a-z_]+:' "$SECRETS_DIR/komodo.yaml" || echo "  (missing)"
-  say "Guest sees the secret?"
-  ssh "root@$GUEST" 'ls -l /run/secrets/komodo/periphery_secrets /run/secrets/tailscale/authkey' || true
   say "Komodo Core:"
-  curl -fsS -o /dev/null -w '  HTTP %{http_code}\n' "http://$GUEST:9120" || echo "  unreachable"
+  curl -fsS --max-time 10 -o /dev/null -w '  HTTP %{http_code}\n' "http://$GUEST:9120" || echo "  unreachable"
   say "Caddy via tailnet (http://$VM/):"
-  curl -fsS -o /dev/null -w '  HTTP %{http_code}\n' "http://$VM/" || echo "  unreachable"
-  say "Containers in the guest:"
-  ssh "root@$GUEST" "docker ps --format '  {{.Names}}\t{{.Status}}'" || true
+  curl -fsS --max-time 10 -o /dev/null -w '  HTTP %{http_code}\n' "http://$VM/" || echo "  unreachable"
+  # One ssh (one security-key touch) for everything inside the guest; each
+  # docker call is capped so a wedged dockerd reports instead of hanging.
+  say "Guest: secrets, containers, problems:"
+  "${SSH[@]}" '
+    ls -l /run/secrets/komodo/periphery_secrets /run/secrets/tailscale/authkey 2>&1 | sed "s/^/  /"
+    echo
+    if ! timeout 15 docker ps --format "  {{.Names}}\t{{.Status}}"; then
+      echo "  docker not answering (wedged dockerd?)"; exit 0
+    fi
+    bad=$(timeout 15 docker ps -a --format "{{.Names}}|{{.Status}}" | awk -F"|" "\$2 !~ /^Up / || \$2 ~ /unhealthy|health: starting/ { print \$1 \"  \" \$2 }")
+    echo
+    if [ -n "$bad" ]; then echo "  needs attention:"; echo "$bad" | sed "s/^/    /"; else echo "  all containers up"; fi
+  ' || echo "  ssh to $GUEST failed"
+}
+
+cmd_komodo_env() {
+  need sops sops
+  need openssl openssl
+  need jq jq
+  local f=$SECRETS_DIR/komodo.yaml
+  [ -f "$f" ] || die "$f missing — run '$0 secrets' first"
+  if grep -qE '^    env:' "$f"; then say "komodo.env already exists in komodo.yaml — not touching it"; return; fi
+  # Komodo's own credentials for ft.komodo.sopsEnv. The DB password must stay
+  # what Postgres was initialised with (the framework default "admin") or Core
+  # can't connect; KOMODO_INIT_ADMIN_PASSWORD only applies on a fresh database
+  # (change the live admin password in the UI). JWT + webhook secrets rotate
+  # freely (rotating JWT just logs browser sessions out; API keys keep working).
+  local env
+  env=$(printf 'KOMODO_DATABASE_PASSWORD=admin\nKOMODO_INIT_ADMIN_PASSWORD=%s\nKOMODO_JWT_SECRET=%s\nKOMODO_WEBHOOK_SECRET=%s\n' \
+    "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)")
+  # komodo.yaml is encrypted to the guest + strix's host key: decrypt with the
+  # host key (root-only), so this needs sudo.
+  sudo env SOPS_AGE_SSH_PRIVATE_KEY_FILE=/etc/ssh/ssh_host_ed25519_key \
+    "$(command -v sops)" set "$f" '["komodo"]["env"]' "$(jq -Rs . <<<"$env")"
+  sudo chown "$(id -u):$(id -g)" "$f"
+  say "Added komodo.env to $f. Next: commit + push it, then turn on ft.komodo.sopsEnv."
 }
 
 case "${1:-}" in
   resize | tailscale | recipient | secrets | verify) "cmd_$1" ;;
-  *) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  komodo-env) cmd_komodo_env ;;
+  *) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
