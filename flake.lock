@@ -682,11 +682,11 @@
         "vicinae": "vicinae"
       },
       "locked": {
-        "lastModified": 1795956481,
-        "narHash": "sha256-CJ5Vmb32yZBOiUBB1A90q0cY8ifZMvATJfD9l7H1vmM=",
+        "lastModified": 1795970239,
+        "narHash": "sha256-Q2Eopc2U5t0JD5jQ4pRl4PsBAWflFp6TlPu6ZvO8J6M=",
         "owner": "track-prepped-68-corolla",
         "repo": "fast-track-nix",
-        "rev": "3451aa14372b80d8b68ebe28e85bb986f659f467",
+        "rev": "f76b501da76c9d683e312c0d470cea70f5fe7999",
         "type": "github"
       },
       "original": {
