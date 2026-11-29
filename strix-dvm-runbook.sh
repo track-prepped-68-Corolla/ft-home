@@ -152,9 +152,17 @@ cmd_komodo_env() {
   local env
   env=$(printf 'KOMODO_DATABASE_PASSWORD=admin\nKOMODO_INIT_ADMIN_PASSWORD=%s\nKOMODO_JWT_SECRET=%s\nKOMODO_WEBHOOK_SECRET=%s\n' \
     "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)")
-  # komodo.yaml is encrypted to the guest + strix's host key: decrypt with the
-  # host key (root-only), so this needs sudo.
-  sudo env SOPS_AGE_SSH_PRIVATE_KEY_FILE=/etc/ssh/ssh_host_ed25519_key \
+  # komodo.yaml is encrypted to the guest + strix's host key. Turn the
+  # (root-only) host key into a plain age identity in a root-only tmpfs file
+  # and point SOPS_AGE_KEY_FILE at it — every sops version honours that,
+  # unlike the SSH-key variables.
+  need ssh-to-age ssh-to-age
+  local keyf
+  keyf=$(sudo mktemp -p /dev/shm sops-age.XXXXXX)
+  # shellcheck disable=SC2064
+  trap "sudo rm -f '$keyf'" RETURN
+  sudo sh -c "'$(command -v ssh-to-age)' -private-key -i /etc/ssh/ssh_host_ed25519_key > '$keyf'"
+  sudo env SOPS_AGE_KEY_FILE="$keyf" \
     "$(command -v sops)" set "$f" '["komodo"]["env"]' "$(jq -Rs . <<<"$env")"
   sudo chown "$(id -u):$(id -g)" "$f"
   say "Added komodo.env to $f. Next: commit + push it, then turn on ft.komodo.sopsEnv."
