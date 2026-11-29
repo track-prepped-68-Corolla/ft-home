@@ -141,31 +141,54 @@ cmd_komodo_env() {
   need sops sops
   need openssl openssl
   need jq jq
+  need ssh-to-age ssh-to-age
   local f=$SECRETS_DIR/komodo.yaml
   [ -f "$f" ] || die "$f missing — run '$0 secrets' first"
-  if grep -qE '^    env:' "$f"; then say "komodo.env already exists in komodo.yaml — not touching it"; return; fi
-  # Komodo's own credentials for ft.komodo.sopsEnv. The DB password must stay
-  # what Postgres was initialised with (the framework default "admin") or Core
-  # can't connect; KOMODO_INIT_ADMIN_PASSWORD only applies on a fresh database
-  # (change the live admin password in the UI). JWT + webhook secrets rotate
-  # freely (rotating JWT just logs browser sessions out; API keys keep working).
-  local env
-  env=$(printf 'KOMODO_DATABASE_PASSWORD=admin\nKOMODO_INIT_ADMIN_PASSWORD=%s\nKOMODO_JWT_SECRET=%s\nKOMODO_WEBHOOK_SECRET=%s\n' \
-    "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)")
+
+  # The DB password must be what Postgres was initialised with, or Core and
+  # FerretDB can't log in. Read it from the creds.env Komodo was first deployed
+  # with (still on the guest, unused once sopsEnv is on) — never assume it.
+  local dbpw
+  dbpw=$(ssh -o ConnectTimeout=10 "root@$GUEST" \
+    "sed -n 's/^KOMODO_DATABASE_PASSWORD=//p' /opt/komodo/creds.env" 2>/dev/null | head -1) || true
+  if [ -n "$dbpw" ]; then
+    say "Using the database password Postgres was initialised with (from the guest's creds.env)."
+  else
+    # /opt/komodo is on the guest's ephemeral root and isn't re-seeded once
+    # sopsEnv is on. vms/strix-dvm never set ft.komodo.dbPassword, so Postgres
+    # was initialised with the framework default.
+    dbpw=komodo
+    say "No creds.env on the guest — using the framework default DB password ('komodo')."
+  fi
+
   # komodo.yaml is encrypted to the guest + strix's host key. Turn the
   # (root-only) host key into a plain age identity in a root-only tmpfs file
   # and point SOPS_AGE_KEY_FILE at it — every sops version honours that,
   # unlike the SSH-key variables.
-  need ssh-to-age ssh-to-age
-  local keyf
+  local keyf sops_bin
+  sops_bin=$(command -v sops)
   keyf=$(sudo mktemp -p /dev/shm sops-age.XXXXXX)
   # shellcheck disable=SC2064
   trap "sudo rm -f '$keyf'" RETURN
   sudo sh -c "'$(command -v ssh-to-age)' -private-key -i /etc/ssh/ssh_host_ed25519_key > '$keyf'"
-  sudo env SOPS_AGE_KEY_FILE="$keyf" \
-    "$(command -v sops)" set "$f" '["komodo"]["env"]' "$(jq -Rs . <<<"$env")"
+
+  local env
+  if grep -qE '^    env:' "$f"; then
+    # Already there: fix only the DB password line, keep the other secrets.
+    env=$(sudo env SOPS_AGE_KEY_FILE="$keyf" "$sops_bin" -d --extract '["komodo"]["env"]' "$f" |
+      grep -v '^KOMODO_DATABASE_PASSWORD=')
+    env=$(printf 'KOMODO_DATABASE_PASSWORD=%s\n%s\n' "$dbpw" "$env")
+    say "komodo.env exists — updating its KOMODO_DATABASE_PASSWORD only."
+  else
+    # KOMODO_INIT_ADMIN_PASSWORD only applies on a fresh database (change the
+    # live admin password in the UI). JWT + webhook secrets rotate freely
+    # (rotating JWT just logs browser sessions out; API keys keep working).
+    env=$(printf 'KOMODO_DATABASE_PASSWORD=%s\nKOMODO_INIT_ADMIN_PASSWORD=%s\nKOMODO_JWT_SECRET=%s\nKOMODO_WEBHOOK_SECRET=%s\n' \
+      "$dbpw" "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)")
+  fi
+  sudo env SOPS_AGE_KEY_FILE="$keyf" "$sops_bin" set "$f" '["komodo"]["env"]' "$(jq -Rs . <<<"$env")"
   sudo chown "$(id -u):$(id -g)" "$f"
-  say "Added komodo.env to $f. Next: commit + push it, then turn on ft.komodo.sopsEnv."
+  say "Wrote komodo.env in $f. Next: commit + push it, then ft switch (sopsEnv picks it up)."
 }
 
 case "${1:-}" in
