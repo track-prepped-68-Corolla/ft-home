@@ -93,6 +93,11 @@ in
     # load it into Periphery, so Stacks can use [[KEY]] secrets. Also turns on
     # tailnet auto-join (autoJoinTailnet above).
     secrets.periphery.enable = true;
+    # Komodo's own credentials (DB password, JWT + webhook secrets, init admin
+    # password) from komodo/env in komodo.yaml instead of the Nix store.
+    # Added by `strix-dvm-runbook.sh komodo-env`; the DB password stays what
+    # Postgres was initialised with.
+    sopsEnv.enable = true;
     backupsPath = "/srv/host-share/backups";
     peripheryRootDirectory = "/srv/host-share/periphery";
     repoCachePath = "/srv/host-share/repo-cache";
