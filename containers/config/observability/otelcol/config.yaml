@@ -1,6 +1,4 @@
-# Copy to /opt/containers/observability/otelcol/config.yaml before first run,
-# OR set REPO_ROOT in the Komodo stack environment and use the volume mount
-# ${REPO_ROOT}/containers/config/observability/otelcol:/etc/otelcol:ro
+# Mounted read-only from the repo by containers/observability.yaml.
 #
 # Pipeline: apps → otelcol → Tempo (traces) / Loki (logs) / Prometheus (metrics)
 
@@ -23,9 +21,11 @@ exporters:
     tls:
       insecure: true
 
-  # Logs → Loki
-  loki:
-    endpoint: http://loki:3100/loki/api/v1/push
+  # Logs → Loki's native OTLP endpoint. The dedicated `loki` exporter was
+  # removed from otel-collector-contrib; Loki 3.x (tsdb/v13 schema, so
+  # structured metadata is on by default) ingests OTLP directly.
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
 
   # Metrics → Prometheus scrape endpoint (scraped by Prometheus on :8889)
   prometheus:
@@ -44,4 +44,4 @@ service:
     logs:
       receivers: [otlp]
       processors: [batch]
-      exporters: [loki]
+      exporters: [otlphttp/loki]

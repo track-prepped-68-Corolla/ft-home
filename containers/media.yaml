@@ -13,12 +13,21 @@ services:
       - "127.0.0.1:8080:8080"   # qbittorrent web UI
       - "127.0.0.1:6800:6800"   # aria2 RPC
       - "127.0.0.1:6880:80"     # ariang web UI
-      # BT listen port (6888) is opened via VPN port forwarding, not a host binding
+      # BT listen port comes from VPN port forwarding, not a host binding
     environment:
       - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER}
       - VPN_TYPE=${VPN_TYPE:-wireguard}
       - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
       - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
+      - SERVER_COUNTRIES=${VPN_SERVER_COUNTRIES:-}
+      - VPN_PORT_FORWARDING=${VPN_PORT_FORWARDING:-off}
+      # ProtonVPN: only pick servers that support port forwarding (P2P).
+      - PORT_FORWARD_ONLY=${VPN_PORT_FORWARDING:-off}
+      # The forwarded port changes per connection: set it as qBittorrent's
+      # listen port. Needs qBittorrent → Options → Web UI → "Bypass
+      # authentication for clients on localhost" ticked (gluetun and
+      # qBittorrent share a network namespace, so this is 127.0.0.1).
+      - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -O- --retry-connrefused --post-data "json={\"listen_port\":{{PORTS}}}" http://127.0.0.1:8080/api/v2/app/setPreferences 2>&1'
       - TZ=${TZ:-UTC}
 
   qbittorrent:
@@ -27,8 +36,8 @@ services:
     restart: unless-stopped
     network_mode: "service:gluetun"
     volumes:
-      - ${MEDIA_ROOT:-/opt/containers/media}/config/qbittorrent:/config
-      - ${MEDIA_ROOT:-/opt/containers/media}/downloads:/downloads
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/qbittorrent:/config
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/downloads:/downloads
     environment:
       - PUID=${PUID:-1000}
       - PGID=${PGID:-1000}
@@ -44,8 +53,8 @@ services:
     restart: unless-stopped
     network_mode: "service:gluetun"
     volumes:
-      - ${MEDIA_ROOT:-/opt/containers/media}/config/aria2:/config
-      - ${MEDIA_ROOT:-/opt/containers/media}/downloads:/downloads
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/aria2:/config
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/downloads:/downloads
     environment:
       - PUID=${PUID:-1000}
       - PGID=${PGID:-1000}
@@ -74,11 +83,13 @@ services:
     ports:
       - "127.0.0.1:8096:8096"
     volumes:
-      - ${MEDIA_ROOT:-/opt/containers/media}/config/jellyfin:/config
-      - ${MEDIA_ROOT:-/opt/containers/media}/tv:/data/tv
-      - ${MEDIA_ROOT:-/opt/containers/media}/movies:/data/movies
-    devices:
-      - /dev/dri:/dev/dri
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/jellyfin:/config
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/tv:/data/tv
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/movies:/data/movies
+    # No GPU passthrough: strix-dvm is a microVM with no /dev/dri, and Docker
+    # refuses to create a container whose device is missing. Jellyfin
+    # transcodes on the CPU (8 vCPU). Re-add `devices: [/dev/dri:/dev/dri]`
+    # only on a host that actually has a render node.
     environment:
       - TZ=${TZ:-UTC}
 
@@ -91,13 +102,14 @@ services:
     ports:
       - "127.0.0.1:8989:8989"
     volumes:
-      - ${MEDIA_ROOT:-/opt/containers/media}/config/sonarr:/config
-      - ${MEDIA_ROOT:-/opt/containers/media}/tv:/tv
-      - ${MEDIA_ROOT:-/opt/containers/media}/downloads:/downloads
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/sonarr:/config
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/tv:/tv
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/downloads:/downloads
     environment:
       - PUID=${PUID:-1000}
       - PGID=${PGID:-1000}
       - TZ=${TZ:-UTC}
+      - SONARR__SERVER__URLBASE=/sonarr   # served by Caddy at /sonarr
 
   radarr:
     image: lscr.io/linuxserver/radarr:latest
@@ -108,13 +120,14 @@ services:
     ports:
       - "127.0.0.1:7878:7878"
     volumes:
-      - ${MEDIA_ROOT:-/opt/containers/media}/config/radarr:/config
-      - ${MEDIA_ROOT:-/opt/containers/media}/movies:/movies
-      - ${MEDIA_ROOT:-/opt/containers/media}/downloads:/downloads
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/radarr:/config
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/movies:/movies
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/downloads:/downloads
     environment:
       - PUID=${PUID:-1000}
       - PGID=${PGID:-1000}
       - TZ=${TZ:-UTC}
+      - RADARR__SERVER__URLBASE=/radarr   # served by Caddy at /radarr
 
   prowlarr:
     image: lscr.io/linuxserver/prowlarr:latest
@@ -125,11 +138,12 @@ services:
     ports:
       - "127.0.0.1:9696:9696"
     volumes:
-      - ${MEDIA_ROOT:-/opt/containers/media}/config/prowlarr:/config
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/prowlarr:/config
     environment:
       - PUID=${PUID:-1000}
       - PGID=${PGID:-1000}
       - TZ=${TZ:-UTC}
+      - PROWLARR__SERVER__URLBASE=/prowlarr   # served by Caddy at /prowlarr
 
   bazarr:
     image: lscr.io/linuxserver/bazarr:latest
@@ -140,9 +154,9 @@ services:
     ports:
       - "127.0.0.1:6767:6767"
     volumes:
-      - ${MEDIA_ROOT:-/opt/containers/media}/config/bazarr:/config
-      - ${MEDIA_ROOT:-/opt/containers/media}/tv:/tv
-      - ${MEDIA_ROOT:-/opt/containers/media}/movies:/movies
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/bazarr:/config
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/tv:/tv
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/movies:/movies
     environment:
       - PUID=${PUID:-1000}
       - PGID=${PGID:-1000}
