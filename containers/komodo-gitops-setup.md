@@ -246,8 +246,9 @@ framework defaults baked into the Nix store. To move them into sops:
 1. In the Komodo UI, change the `admin` password (the init password only
    applies to a fresh database).
 2. `./strix-dvm-runbook.sh komodo-env` — adds `komodo.env` to
-   `var/secrets/komodo.yaml` (random JWT/webhook secrets; DB password kept at
-   the value Postgres was initialised with). Commit + push.
+   `var/secrets/komodo.yaml` (random JWT/webhook secrets; the DB password is read
+   from the guest's `/opt/komodo/creds.env`, i.e. what Postgres was initialised
+   with — re-running it on an existing `komodo.env` fixes just that line). Commit + push.
 3. Only then set `ft.komodo.sopsEnv.enable = true;` in `vms/strix-dvm` and
    `ft switch` — enabling it before the key exists breaks the guest's secrets.
 
