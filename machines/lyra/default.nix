@@ -140,6 +140,12 @@ in
     # First-time activation of media's standalone Home Manager config (whose
     # own ft.gitops then keeps it in sync); a no-op once media has a profile.
     homeUsers = [ "media" ];
+    # Promote each successful deployBranch switch into /nix/var/nix/profiles/system
+    # (the bootloader default). Without it that profile stays at whatever was
+    # last installed by hand, and Jovian's steamos-update stub — which compares
+    # the booted kernel against that profile's — reports a pending "reboot to
+    # update" in Steam's Settings → System that no reboot ever clears.
+    autoPromote.enable = true;
     remotes = [
       {
         name = "github";
