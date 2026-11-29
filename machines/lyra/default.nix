@@ -220,4 +220,9 @@ in
       end
     end)
   '';
+
+  # No-op rebuild trigger: bump the value to force a new system closure (e.g.
+  # to exercise comin's deploy + ft.gitops.autoPromote) without changing any
+  # behaviour. Nothing reads this file.
+  environment.etc."ft-rebuild-marker".text = "1\n";
 }
