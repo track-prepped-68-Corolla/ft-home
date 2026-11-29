@@ -192,4 +192,17 @@ in
     user = "media";
     desktopSession = "plasma";
   };
+
+  # Keep Gaming Mode's colors stable when the cursor auto-hides. gamescope
+  # composites on the GPU (applying its color pipeline in a shader) only while
+  # something forces it — e.g. a visible cursor. Once the cursor hides
+  # (--hide-cursor-delay 3000 in gamescope-session), it switches to direct
+  # scanout, which relies on AMD's KMS color properties; the stock kernel
+  # doesn't expose those, so the color transform is dropped and the picture
+  # visibly shifts. Forcing composition keeps one color path at all times, at
+  # the cost of a composite pass per frame. gamescope runs every *.lua in
+  # /etc/gamescope/scripts at startup.
+  environment.etc."gamescope/scripts/90-force-composite.lua".text = ''
+    gamescope.convars.composite_force.value = true
+  '';
 }
