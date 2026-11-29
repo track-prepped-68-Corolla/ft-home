@@ -207,8 +207,17 @@ in
   # doesn't expose those, so the color transform is dropped and the picture
   # visibly shifts. Forcing composition keeps one color path at all times, at
   # the cost of a composite pass per frame. gamescope runs every *.lua in
-  # /etc/gamescope/scripts at startup.
+  # /etc/gamescope/scripts at startup. Setting the convar once isn't enough:
+  # Steam writes the GAMESCOPE_COMPOSITE_FORCE root-window atom after startup,
+  # and gamescope copies that atom into composite_force, resetting it. So
+  # re-assert it after every paint (a single boolean check once it's set).
   environment.etc."gamescope/scripts/90-force-composite.lua".text = ''
     gamescope.convars.composite_force.value = true
+
+    gamescope.hook("OnPostPaint", function()
+      if not gamescope.convars.composite_force.value then
+        gamescope.convars.composite_force.value = true
+      end
+    end)
   '';
 }
