@@ -114,6 +114,14 @@ in
       icon = steamGridDB "icon/164f545c22e17e5e9298b1c84b9e3e1e.png" "sha256-86NVZgWvzl2TZmN0pCK4SDmuHU9bYGpyTB57Y8v0Va4=";
     };
   };
+  # Reboot straight into the UEFI firmware setup (BIOS) from Gaming Mode.
+  # logind lets the active local session set the firmware-setup flag and
+  # reboot without a password, which media's autologin session is.
+  programs.steam.config.nonSteamApps."Reboot to BIOS" = {
+    target = pkgs.writeShellScriptBin "reboot-to-bios" ''
+      exec ${pkgs.systemd}/bin/systemctl reboot --firmware-setup
+    '';
+  };
 
   # --- FLATPAK: RETRODECK ---
   # Requires the host's ft.flatpak.enable (set on machines/lyra).
