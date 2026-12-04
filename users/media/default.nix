@@ -114,15 +114,21 @@ in
       icon = steamGridDB "icon/164f545c22e17e5e9298b1c84b9e3e1e.png" "sha256-86NVZgWvzl2TZmN0pCK4SDmuHU9bYGpyTB57Y8v0Va4=";
     };
   };
-  # Reboot straight into the UEFI firmware setup (BIOS) from Gaming Mode.
+  # Reboot straight into the UEFI firmware setup from Gaming Mode.
   # logind lets the active local session set the firmware-setup flag and
   # reboot without a password, which media's autologin session is.
-  programs.steam.config.nonSteamApps."Reboot to BIOS" = {
-    target = pkgs.writeShellScriptBin "reboot-to-bios" ''
+  programs.steam.config.nonSteamApps."Reboot to UEFI" = {
+    target = pkgs.writeShellScriptBin "reboot-to-uefi" ''
       exec ${pkgs.systemd}/bin/systemctl reboot --firmware-setup
     '';
-    # Cover from SteamGridDB ("BIOS", game 6739); it has no other artwork.
-    artwork.cover = steamGridDB "grid/b2099a3c21f8217ba3f795feb5464c68.png" "sha256-IwuHgDiAwJllW7DybzNvxir0vGxT1GKwdgOK8OELoRI=";
+    # Plain generated artwork (ImageMagick, DejaVu Sans Mono Bold).
+    artwork = {
+      cover = ./artwork/reboot-to-uefi/cover.png;
+      header = ./artwork/reboot-to-uefi/header.png;
+      hero = ./artwork/reboot-to-uefi/hero.png;
+      logo = ./artwork/reboot-to-uefi/logo.png;
+      icon = ./artwork/reboot-to-uefi/icon.png;
+    };
   };
 
   # --- FLATPAK: RETRODECK ---
