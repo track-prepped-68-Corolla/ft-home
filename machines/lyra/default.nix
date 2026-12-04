@@ -199,6 +199,12 @@ in
     desktopSession = "plasma";
   };
 
+  # Decky Loader (Gaming Mode plugin loader). Plugins and themes (e.g. CSS
+  # Loader + a Catppuccin theme) are installed from Decky's own store into
+  # /var/lib/decky-loader. Decky also needs Steam's CEF remote debugging,
+  # enabled for media in users/media (.cef-enable-remote-debugging).
+  jovian.decky-loader.enable = true;
+
   # Keep Gaming Mode's colors stable when the cursor auto-hides. gamescope
   # composites on the GPU (applying its color pipeline in a shader) only while
   # something forces it — e.g. a visible cursor. Once the cursor hides

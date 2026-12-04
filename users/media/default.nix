@@ -132,6 +132,15 @@ in
     };
   };
 
+  # --- DECKY LOADER ---
+  # Decky (jovian.decky-loader on lyra) injects into Steam's UI over CEF remote
+  # debugging, which Steam only turns on when this marker file exists
+  # (~/.steam/steam is a symlink to ~/.local/share/Steam). Jovian leaves it to
+  # the user because removing the file does not turn debugging back off. The
+  # debug port is closed to the LAN by the NixOS firewall, but lyra trusts
+  # tailscale0, so tailnet peers may be able to reach it.
+  home.file.".local/share/Steam/.cef-enable-remote-debugging".text = "";
+
   # --- FLATPAK: RETRODECK ---
   # Requires the host's ft.flatpak.enable (set on machines/lyra).
   ft.flatpak.enable = true;
