@@ -121,7 +121,8 @@ in
     target = pkgs.writeShellScriptBin "reboot-to-uefi" ''
       exec ${pkgs.systemd}/bin/systemctl reboot --firmware-setup
     '';
-    # Plain generated artwork (ImageMagick, DejaVu Sans Mono Bold).
+    # Plain generated artwork (ImageMagick): Atkinson Hyperlegible Bold on
+    # Catppuccin Mocha (base #1e1e2e, text #cdd6f4, mauve #cba6f7 accent).
     artwork = {
       cover = ./artwork/reboot-to-uefi/cover.png;
       header = ./artwork/reboot-to-uefi/header.png;
