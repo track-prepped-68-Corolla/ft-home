@@ -121,6 +121,8 @@ in
     target = pkgs.writeShellScriptBin "reboot-to-bios" ''
       exec ${pkgs.systemd}/bin/systemctl reboot --firmware-setup
     '';
+    # Cover from SteamGridDB ("BIOS", game 6739); it has no other artwork.
+    artwork.cover = steamGridDB "grid/b2099a3c21f8217ba3f795feb5464c68.png" "sha256-IwuHgDiAwJllW7DybzNvxir0vGxT1GKwdgOK8OELoRI=";
   };
 
   # --- FLATPAK: RETRODECK ---
