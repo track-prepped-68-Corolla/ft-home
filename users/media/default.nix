@@ -7,6 +7,16 @@
 # =============================================================================
 { config, pkgs, ... }:
 
+let
+  # Fetch a SteamGridDB image by its CDN path, pinned by hash, so no image
+  # files are committed to the repo.
+  steamGridDB =
+    path: hash:
+    pkgs.fetchurl {
+      url = "https://cdn2.steamgriddb.com/${path}";
+      inherit hash;
+    };
+in
 {
   imports = [
     ../../modules/home
@@ -81,12 +91,28 @@
   programs.steam.config.nonSteamApps."YouTube" = {
     # ft-webapp-youtube is installed by ft.webapps above.
     target = "${config.home.profileDirectory}/bin/ft-webapp-youtube";
+    # Library artwork from SteamGridDB ("YouTube (Website)", game 36663).
+    artwork = {
+      cover = steamGridDB "grid/b4c77e5ea1c199ea6a3e78f366287262.png" "sha256-rnS19/Q9x9+Y+ZlUe9UjsWXB2nwOOtzfFPiIRXXO0CA=";
+      header = steamGridDB "grid/786929ce1b2e187510aca9b04a0f7254.jpg" "sha256-Get/Pkv27OO9xlBb/x85j6dqerLPiwl+sUcHulrlfyc=";
+      hero = steamGridDB "hero/5a1434df03dd6a92adda40a337914256.png" "sha256-OA5gvjqE1kre6EpF0FfIYGQ6ztMUbbR5YokD0GJSTnM=";
+      logo = steamGridDB "logo/9270ed65887df039e9270acf3e6d083a.png" "sha256-MkaFUwBWx1Uje4v8DuokC3pMq02ijsdZ+dGQx+OGzok=";
+      icon = steamGridDB "icon/fee63dbf9ecae028b17151670b5945ff.png" "sha256-vtE7vowTGCApF/iWYGAw6ABwvrN/xVQmpCOFoTKpFLA=";
+    };
   };
   # Xbox Cloud Gaming (Game Pass streaming) and Xbox home-console streaming
   # via Greenlight, an open-source controller-friendly client. Unofficial: a
   # change on Microsoft's side can break it until upstream and nixpkgs update.
   programs.steam.config.nonSteamApps."Xbox Cloud Gaming" = {
     target = pkgs.greenlight-stream;
+    # Library artwork from SteamGridDB ("Xbox Cloud Gaming (xCloud)", game 5302079).
+    artwork = {
+      cover = steamGridDB "grid/8a0657375c4d4024a7d9d5cc84b3c490.png" "sha256-PF3V/Mmd7qNDLe5v+DaBE70InW+ceivkmVoj5GBnuGk=";
+      header = steamGridDB "grid/2b16dcbe37a15a4932affb27447d7e21.png" "sha256-jk//X7BcqKYmyzrCVKrVHATj+6/lmoXZVb4YArZzT/s=";
+      hero = steamGridDB "hero/f6ba16107e08c04fc684308ab18d207a.png" "sha256-5Rq4nVjSOzGtqWrm6/vDzpwYZyAvrTsS8JRpqVgvFZ0=";
+      logo = steamGridDB "logo/e3667b435e999b653dba291634579db1.png" "sha256-CcGSfVvhJ/dB0WEqPzVFsR4+05ox2ZupN43sMQcm+2I=";
+      icon = steamGridDB "icon/164f545c22e17e5e9298b1c84b9e3e1e.png" "sha256-86NVZgWvzl2TZmN0pCK4SDmuHU9bYGpyTB57Y8v0Va4=";
+    };
   };
 
   # --- FLATPAK: RETRODECK ---
