@@ -5,7 +5,7 @@
 #
 #   ./strix-dvm-runbook.sh resize      # grow docker.img to 60 GiB (stops/starts the VM)
 #   ./strix-dvm-runbook.sh tailscale   # one-time manual tailnet join of the guest
-#   ./strix-dvm-runbook.sh recipient   # guest host key -> age recipient -> .sops.yaml
+#   ./strix-dvm-runbook.sh recipient   # guest PQ age recipient -> .sops.yaml
 #   ./strix-dvm-runbook.sh secrets     # write + encrypt var/secrets/komodo.yaml
 #   ./strix-dvm-runbook.sh verify      # check secrets keys, Komodo and Caddy
 #   ./strix-dvm-runbook.sh komodo-env  # Komodo's own creds into komodo.yaml (ft.komodo.sopsEnv)
@@ -48,11 +48,13 @@ cmd_tailscale() {
 }
 
 cmd_recipient() {
-  need ssh-to-age ssh-to-age
+  # ft.vmSecrets generates a post-quantum (ML-KEM-768 + X25519) age identity on
+  # the guest's persistent sshkeys volume and publishes its recipient next to
+  # it. The SSH host key is no longer a sops recipient.
   local rcpt
-  rcpt=$(ssh-keyscan -t ed25519 "$GUEST" 2>/dev/null | ssh-to-age) \
-    || die "couldn't read the guest host key — is ft.vmSecrets on and the VM up?"
-  [[ $rcpt == age1* ]] || die "unexpected recipient: $rcpt"
+  rcpt=$(ssh -o ConnectTimeout=10 "root@$GUEST" cat /var/lib/ssh/age-pq.pub) \
+    || die "couldn't read /var/lib/ssh/age-pq.pub — is ft.vmSecrets on (usePQ) and the VM up?"
+  [[ $rcpt =~ ^age1pq1[0-9a-z]{100,}$ ]] || die "not a post-quantum age recipient: ${rcpt:0:40}..."
   say "Guest recipient: $rcpt"
 
   if grep -q '&komodo_guest' "$SOPS_CFG"; then
@@ -62,11 +64,11 @@ cmd_recipient() {
   cp "$SOPS_CFG" "$SOPS_CFG.bak"
   # Key anchor after `keys:`; komodo.yaml rule FIRST under creation_rules,
   # because sops uses the first matching path_regex. Encrypted to the guest
-  # (so it can decrypt) and strix's host key (so you can still edit it with
-  # `sudo SOPS_AGE_SSH_PRIVATE_KEY_FILE=/etc/ssh/ssh_host_ed25519_key sops ...`;
-  # strix root can read the guest's disk anyway, so this costs no isolation).
+  # (so it can decrypt) and strix (so you can still edit it with
+  # `sudo SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt sops ...`; strix root can
+  # read the guest's disk anyway, so this costs no isolation).
   awk -v r="$rcpt" '
-    /^keys:/           { print; print "  - &komodo_guest " r "   # strix-dvm guest host key"; next }
+    /^keys:/           { print; print "  - &komodo_guest " r "   # strix-dvm guest PQ age key"; next }
     /^creation_rules:/ { print
                          print "  - path_regex: komodo\\.yaml$"
                          print "    key_groups:"
@@ -110,7 +112,7 @@ tailscale:
 EOF
   # sops picks its config from the cwd upward, and the rule by filename.
   (cd "$SECRETS_DIR" && sops --encrypt --filename-override komodo.yaml "$plain" > komodo.yaml)
-  say "Wrote $out (encrypted to the guest + strix host key)."
+  say "Wrote $out (encrypted to the guest + strix)."
   say "Grafana login: admin / $grafana   (save it in KeePassXC)"
 }
 
@@ -141,7 +143,6 @@ cmd_komodo_env() {
   need sops sops
   need openssl openssl
   need jq jq
-  need ssh-to-age ssh-to-age
   local f=$SECRETS_DIR/komodo.yaml
   [ -f "$f" ] || die "$f missing — run '$0 secrets' first"
 
@@ -161,16 +162,23 @@ cmd_komodo_env() {
     say "No creds.env on the guest — using the framework default DB password ('komodo')."
   fi
 
-  # komodo.yaml is encrypted to the guest + strix's host key. Turn the
-  # (root-only) host key into a plain age identity in a root-only tmpfs file
-  # and point SOPS_AGE_KEY_FILE at it — every sops version honours that,
-  # unlike the SSH-key variables.
+  # komodo.yaml is encrypted to the guest + strix. strix decrypts with its
+  # post-quantum sops identity (ft.sops.usePQ, /var/lib/sops-nix/key.txt).
+  # Until komodo.yaml has been re-encrypted to PQ recipients, it still needs
+  # the classical identity derived from strix's SSH host key, so that is added
+  # to a root-only tmpfs copy only while the file has no age1pq1 recipient.
   local keyf sops_bin
   sops_bin=$(command -v sops)
+  sudo test -s /var/lib/sops-nix/key.txt || die "/var/lib/sops-nix/key.txt missing — ft switch with ft.sops.usePQ first"
   keyf=$(sudo mktemp -p /dev/shm sops-age.XXXXXX)
   # shellcheck disable=SC2064
   trap "sudo rm -f '$keyf'" RETURN
-  sudo sh -c "'$(command -v ssh-to-age)' -private-key -i /etc/ssh/ssh_host_ed25519_key > '$keyf'"
+  sudo sh -c "cat /var/lib/sops-nix/key.txt > '$keyf'"
+  if ! grep -q 'recipient: age1pq1' "$f"; then
+    need ssh-to-age ssh-to-age
+    say "$f is not yet PQ-encrypted — also using strix's classical SSH-derived identity."
+    sudo sh -c "'$(command -v ssh-to-age)' -private-key -i /etc/ssh/ssh_host_ed25519_key >> '$keyf'"
+  fi
 
   local env
   if grep -qE '^    env:' "$f"; then

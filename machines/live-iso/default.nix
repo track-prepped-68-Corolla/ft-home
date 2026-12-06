@@ -9,11 +9,6 @@
   ft.core.stateVersion = "25.05";
   nixpkgs.hostPlatform = "x86_64-linux";
 
-  # ft.cli now defaults to true (ergonomics on real consumer machines); a live
-  # installer image has no consumer repo checked out anywhere, so ft.repoPath
-  # is meaningless here.
-  ft.cli.enable = false;
-
   # Trim the default-on framework modules that make no sense in a throwaway
   # provisioning ISO. The image gets the whole modules/nixos tree, so anything
   # whose enable defaults to true is baked in unless turned off here.

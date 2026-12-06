@@ -11,8 +11,9 @@
 #   3. Run `ft generate-facts lyra <ip>` to commit machines/lyra/var/facter.json
 #      (ft.facter is already wired below — it no-ops until that file exists)
 #   4. Populate ft.ssh.authorizedKeys with your public key(s)
-#   5. Derive this host's age recipient (ssh-to-age) and replace the &lyra
-#      placeholder in var/secrets/.sops.yaml
+#   5. `ft secrets-init lyra` stages a post-quantum age identity for the
+#      install; put its age1pq1 recipient into &lyra in var/secrets/.sops.yaml
+#      and run `sops updatekeys` on every secrets file
 #   6. Run nixos-anywhere pointing at ft-home#lyra
 #      tailscale auto-joins on first boot via ft.tailscale.autoJoin — no
 #      manual `tailscale up` needed once var/secrets/secrets.yaml carries a
@@ -140,6 +141,12 @@ in
     # First-time activation of media's standalone Home Manager config (whose
     # own ft.gitops then keeps it in sync); a no-op once media has a profile.
     homeUsers = [ "media" ];
+    # Promote each successful deployBranch switch into /nix/var/nix/profiles/system
+    # (the bootloader default). Without it that profile stays at whatever was
+    # last installed by hand, and Jovian's steamos-update stub — which compares
+    # the booted kernel against that profile's — reports a pending "reboot to
+    # update" in Steam's Settings → System that no reboot ever clears.
+    autoPromote.enable = true;
     remotes = [
       {
         name = "github";
@@ -193,6 +200,12 @@ in
     desktopSession = "plasma";
   };
 
+  # Decky Loader (Gaming Mode plugin loader). Plugins and themes (e.g. CSS
+  # Loader + a Catppuccin theme) are installed from Decky's own store into
+  # /var/lib/decky-loader. Decky also needs Steam's CEF remote debugging,
+  # enabled for media in users/media (.cef-enable-remote-debugging).
+  jovian.decky-loader.enable = true;
+
   # Keep Gaming Mode's colors stable when the cursor auto-hides. gamescope
   # composites on the GPU (applying its color pipeline in a shader) only while
   # something forces it — e.g. a visible cursor. Once the cursor hides
@@ -201,8 +214,22 @@ in
   # doesn't expose those, so the color transform is dropped and the picture
   # visibly shifts. Forcing composition keeps one color path at all times, at
   # the cost of a composite pass per frame. gamescope runs every *.lua in
-  # /etc/gamescope/scripts at startup.
+  # /etc/gamescope/scripts at startup. Setting the convar once isn't enough:
+  # Steam writes the GAMESCOPE_COMPOSITE_FORCE root-window atom after startup,
+  # and gamescope copies that atom into composite_force, resetting it. So
+  # re-assert it after every paint (a single boolean check once it's set).
   environment.etc."gamescope/scripts/90-force-composite.lua".text = ''
     gamescope.convars.composite_force.value = true
+
+    gamescope.hook("OnPostPaint", function()
+      if not gamescope.convars.composite_force.value then
+        gamescope.convars.composite_force.value = true
+      end
+    end)
   '';
+
+  # No-op rebuild trigger: bump the value to force a new system closure (e.g.
+  # to exercise comin's deploy + ft.gitops.autoPromote) without changing any
+  # behaviour. Nothing reads this file.
+  environment.etc."ft-rebuild-marker".text = "1\n";
 }
