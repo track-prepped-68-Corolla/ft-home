@@ -11,8 +11,9 @@
 #   3. Run `ft generate-facts lyra <ip>` to commit machines/lyra/var/facter.json
 #      (ft.facter is already wired below — it no-ops until that file exists)
 #   4. Populate ft.ssh.authorizedKeys with your public key(s)
-#   5. Derive this host's age recipient (ssh-to-age) and replace the &lyra
-#      placeholder in var/secrets/.sops.yaml
+#   5. `ft secrets-init lyra` stages a post-quantum age identity for the
+#      install; put its age1pq1 recipient into &lyra in var/secrets/.sops.yaml
+#      and run `sops updatekeys` on every secrets file
 #   6. Run nixos-anywhere pointing at ft-home#lyra
 #      tailscale auto-joins on first boot via ft.tailscale.autoJoin — no
 #      manual `tailscale up` needed once var/secrets/secrets.yaml carries a
@@ -198,6 +199,12 @@ in
     user = "media";
     desktopSession = "plasma";
   };
+
+  # Decky Loader (Gaming Mode plugin loader). Plugins and themes (e.g. CSS
+  # Loader + a Catppuccin theme) are installed from Decky's own store into
+  # /var/lib/decky-loader. Decky also needs Steam's CEF remote debugging,
+  # enabled for media in users/media (.cef-enable-remote-debugging).
+  jovian.decky-loader.enable = true;
 
   # Keep Gaming Mode's colors stable when the cursor auto-hides. gamescope
   # composites on the GPU (applying its color pipeline in a shader) only while
