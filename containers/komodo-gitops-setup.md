@@ -172,7 +172,7 @@ that one host — `containers/config/caddy/Caddyfile` is the full map:
 | `/searxng/` | SearXNG | — |
 | `http://strix-dvm:8123` | Home Assistant | no sub-path support → direct |
 | `http://strix-dvm:9120` | Komodo | direct |
-| `http://strix-dvm:3001` | AnythingLLM | no sub-path support → direct |
+| `http://strix-dvm:3101` | AnythingLLM | no sub-path support → direct |
 
 zigbee2mqtt is disabled (commented out in `homeautomation.yaml`) until a Zigbee
 dongle is passed through into the VM.

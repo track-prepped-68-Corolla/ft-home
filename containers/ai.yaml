@@ -35,8 +35,9 @@ services:
       - ai-net
     ports:
       # All interfaces of the VM (= strix + the tailnet only): AnythingLLM has
-      # no sub-path support, so it isn't behind Caddy. http://strix-dvm:3001
-      - "3001:3001"
+      # no sub-path support, so it isn't behind Caddy. http://strix-dvm:3101
+      # (3000/3001 on the VM belong to Homarr, which runs on the host network.)
+      - "3101:3001"
     volumes:
       - anythingllm-storage:/app/server/storage
     environment:
