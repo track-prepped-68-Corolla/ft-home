@@ -12,7 +12,7 @@
 # Not proxied (no sub-path support): reach them directly on the tailnet.
 #   Home Assistant  http://strix-dvm:8123   (host network)
 #   Komodo          http://strix-dvm:9120
-#   AnythingLLM     http://strix-dvm:3101
+#   AnythingLLM     http://strix-dvm:3001
 {
 	# Plain HTTP on the tailnet; no public certificates to obtain.
 	auto_https off
@@ -60,7 +60,7 @@
 	# --- observability -------------------------------------------------------
 	# Grafana serves from /grafana itself (GF_SERVER_SERVE_FROM_SUB_PATH).
 	handle /grafana* {
-		reverse_proxy 127.0.0.1:3030
+		reverse_proxy 127.0.0.1:3000
 	}
 
 	# --- ai --------------------------------------------------------------------

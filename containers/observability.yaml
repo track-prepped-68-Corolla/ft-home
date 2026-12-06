@@ -59,7 +59,7 @@ services:
       - monitoring-net
     ports:
       # Loopback only: Caddy (discoverability stack) serves it at /grafana.
-      - "127.0.0.1:3030:3000"   # 3000/3001 on the VM belong to Homarr (host network)
+      - "127.0.0.1:3000:3000"
     volumes:
       - grafana-data:/var/lib/grafana
     environment:
