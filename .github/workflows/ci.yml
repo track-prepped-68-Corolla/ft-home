@@ -81,6 +81,33 @@ jobs:
             --apply 'builtins.mapAttrs (_: m: m.config.system.build.toplevel.drvPath)' \
             2>&1 | tee /tmp/ci-eval.log; exit ${PIPESTATUS[0]}
 
+      # ISO image machines (machines/<name>/var/format) are emitted as
+      # packages.<system>.<name>, not nixosConfigurations, so the step above
+      # skips them, and `nix flake check` only checks that a package is a
+      # derivation without evaluating its drvPath — an ISO whose config fails
+      # an assertion still passes it. Force each image's drvPath, which
+      # evaluates the full system (assertions included) without building it.
+      - name: Evaluate ISO images
+        shell: bash
+        run: |
+          set -o pipefail
+          {
+            status=0
+            for marker in machines/*/var/format; do
+              [ -e "$marker" ] || continue
+              name=$(basename "$(dirname "$(dirname "$marker")")")
+              facts="machines/$name/var/facter.json"
+              system=x86_64-linux
+              if [ -f "$facts" ]; then
+                system=$(jq -r '.system // "x86_64-linux"' "$facts")
+              fi
+              echo "packages.$system.$name"
+              nix eval --raw ".#packages.$system.$name.drvPath" || status=1
+              echo
+            done
+            exit $status
+          } 2>&1 | tee /tmp/ci-iso-eval.log
+
       - name: Secret scan
         uses: trufflesecurity/trufflehog@main
         with:
@@ -118,6 +145,7 @@ jobs:
               'Auto-format (treefmt)': '/tmp/ci-fmt.log',
               'nix flake check': '/tmp/ci-check.log',
               'Evaluate NixOS configurations': '/tmp/ci-eval.log',
+              'Evaluate ISO images': '/tmp/ci-iso-eval.log',
             };
 
             const MAX_LOG_CHARS = 6000;
