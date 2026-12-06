@@ -3,8 +3,8 @@
 #   http://strix-dvm/            → Homarr dashboard
 #   http://strix-dvm/<app>/      → see containers/config/caddy/Caddyfile
 #
-# Caddy and Homarr run on the VM's host network so they can reach every
-# stack's 127.0.0.1-published port without joining each stack's network.
+# Caddy runs on the VM's host network so it can reach every stack's
+# 127.0.0.1-published port without joining each stack's Docker network.
 services:
   caddy:
     image: caddy:latest
@@ -22,11 +22,18 @@ services:
     image: ghcr.io/homarr-labs/homarr:latest
     container_name: homarr
     restart: unless-stopped
-    # Host network too: Homarr's status dots are pinged server-side, and every
-    # app except Home Assistant/Komodo/AnythingLLM is published on the VM's
-    # 127.0.0.1 only — unreachable from a bridged container. Listens on :7575
-    # (Caddy proxies it at /; the guest firewall only lets the tailnet in).
-    network_mode: host
+    # Own bridge, NOT the host network: Homarr 1.x runs its app on internal
+    # ports 3000/3001 behind nginx on 7575, which would collide with Grafana
+    # (3000) and AnythingLLM (3001) on the VM's host network.
+    networks:
+      - homarr
+    ports:
+      - "127.0.0.1:7575:7575"   # proxied by Caddy at /
+    # Status dots are pinged from inside this container: reach the VM via
+    # host.docker.internal — Caddy paths on :80, Home Assistant on :8123
+    # (vms/strix-dvm opens exactly those two ports to the homarr0 bridge).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ${DISCOVERABILITY_ROOT:-/srv/host-share/containers/discoverability}/homarr:/appdata
       # Homarr's Docker integration (container list + start/stop/restart).
@@ -36,3 +43,11 @@ services:
     environment:
       # Homarr 1.x refuses to start without a 64-hex-char encryption key.
       - SECRET_ENCRYPTION_KEY=${HOMARR_SECRET_ENCRYPTION_KEY}
+
+networks:
+  homarr:
+    name: homarr
+    driver: bridge
+    driver_opts:
+      # Fixed interface name so the guest firewall can open ports to it.
+      com.docker.network.bridge.name: homarr0
