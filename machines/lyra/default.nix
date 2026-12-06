@@ -11,8 +11,9 @@
 #   3. Run `ft generate-facts lyra <ip>` to commit machines/lyra/var/facter.json
 #      (ft.facter is already wired below — it no-ops until that file exists)
 #   4. Populate ft.ssh.authorizedKeys with your public key(s)
-#   5. Derive this host's age recipient (ssh-to-age) and replace the &lyra
-#      placeholder in var/secrets/.sops.yaml
+#   5. `ft secrets-init lyra` stages a post-quantum age identity for the
+#      install; put its age1pq1 recipient into &lyra in var/secrets/.sops.yaml
+#      and run `sops updatekeys` on every secrets file
 #   6. Run nixos-anywhere pointing at ft-home#lyra
 #      tailscale auto-joins on first boot via ft.tailscale.autoJoin — no
 #      manual `tailscale up` needed once var/secrets/secrets.yaml carries a

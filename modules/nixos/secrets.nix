@@ -11,7 +11,7 @@
 # Nothing secret is ever baked into the Nix store / closure.
 #
 # Builds on ft.sops (asserted below) — that module provides the age identity
-# (SSH host key, optionally TPM/YubiKey) and points sops at secrets.yaml. Secrets
+# (post-quantum key file by default) and points sops at secrets.yaml. Secrets
 # already owned by a feature module (e.g. ft.tailscale's tailscale/authkey) are
 # intentionally NOT redeclared here.
 #
