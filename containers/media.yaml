@@ -110,6 +110,10 @@ services:
       - PGID=${PGID:-1000}
       - TZ=${TZ:-UTC}
       - SONARR__SERVER__URLBASE=/sonarr   # served by Caddy at /sonarr
+      # Login on every request: Caddy proxies from 127.0.0.1, so "disabled for
+      # local addresses" would mean no login for anyone coming via http://home/.
+      - SONARR__AUTH__METHOD=Forms
+      - SONARR__AUTH__REQUIRED=Enabled
 
   radarr:
     image: lscr.io/linuxserver/radarr:latest
@@ -128,6 +132,10 @@ services:
       - PGID=${PGID:-1000}
       - TZ=${TZ:-UTC}
       - RADARR__SERVER__URLBASE=/radarr   # served by Caddy at /radarr
+      # Login on every request: Caddy proxies from 127.0.0.1, so "disabled for
+      # local addresses" would mean no login for anyone coming via http://home/.
+      - RADARR__AUTH__METHOD=Forms
+      - RADARR__AUTH__REQUIRED=Enabled
 
   prowlarr:
     image: lscr.io/linuxserver/prowlarr:latest
@@ -144,6 +152,10 @@ services:
       - PGID=${PGID:-1000}
       - TZ=${TZ:-UTC}
       - PROWLARR__SERVER__URLBASE=/prowlarr   # served by Caddy at /prowlarr
+      # Login on every request: Caddy proxies from 127.0.0.1, so "disabled for
+      # local addresses" would mean no login for anyone coming via http://home/.
+      - PROWLARR__AUTH__METHOD=Forms
+      - PROWLARR__AUTH__REQUIRED=Enabled
 
   bazarr:
     image: lscr.io/linuxserver/bazarr:latest
