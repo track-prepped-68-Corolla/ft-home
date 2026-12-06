@@ -29,6 +29,10 @@ services:
     network_mode: host
     volumes:
       - ${DISCOVERABILITY_ROOT:-/srv/host-share/containers/discoverability}/homarr:/appdata
+      # Homarr's Docker integration (container list + start/stop/restart).
+      # Note: the socket is root-equivalent on this VM — `:ro` only stops the
+      # socket file being replaced, not API writes through it.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
       # Homarr 1.x refuses to start without a 64-hex-char encryption key.
       - SECRET_ENCRYPTION_KEY=${HOMARR_SECRET_ENCRYPTION_KEY}
