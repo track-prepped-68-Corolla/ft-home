@@ -32,7 +32,7 @@ environment = """
 LEMONADE_BASE_URL=http://10.0.100.1:13305/api/v1
 # Model name exactly as registered in Lemonade (`lemonade-server list`).
 # Can also be picked later in AnythingLLM's UI.
-LEMONADE_MODEL=
+LEMONADE_MODEL=Qwen3.6-35B-A3B-abliterated
 LEMONADE_CONTEXT_WINDOW=32768
 
 # --- SearXNG ---
