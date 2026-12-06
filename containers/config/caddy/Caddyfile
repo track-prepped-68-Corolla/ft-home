@@ -1,6 +1,6 @@
 # Caddyfile for the `discoverability` stack (containers/discoverability.yaml).
 #
-# One host, one path per app: http://strix-dvm/<app>/ over the tailnet.
+# One host, one path per app: http://home/<app>/ over the tailnet.
 # Caddy runs with network_mode: host, so every upstream is a port the other
 # stacks publish on the VM's 127.0.0.1.
 #
@@ -10,9 +10,9 @@
 #   handle_path  — app doesn't know about the prefix; Caddy strips it.
 #
 # Not proxied (no sub-path support): reach them directly on the tailnet.
-#   Home Assistant  http://strix-dvm:8123   (host network)
-#   Komodo          http://strix-dvm:9120
-#   AnythingLLM     http://strix-dvm:3001
+#   Home Assistant  http://home:8123   (host network)
+#   Komodo          http://home:9120
+#   AnythingLLM     http://home:3001
 {
 	# Plain HTTP on the tailnet; no public certificates to obtain.
 	auto_https off

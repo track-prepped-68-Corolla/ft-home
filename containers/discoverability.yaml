@@ -1,7 +1,7 @@
-# Front door for strix-dvm. strix-dvm joins the tailnet (vms/strix-dvm), and
+# Front door for strix-dvm, which joins the tailnet as `home` (vms/strix-dvm), and
 # Caddy serves every web UI as a path on that one host:
-#   http://strix-dvm/            → Homarr dashboard
-#   http://strix-dvm/<app>/      → see containers/config/caddy/Caddyfile
+#   http://home/                 → Homarr dashboard
+#   http://home/<app>/           → see containers/config/caddy/Caddyfile
 #
 # Caddy runs on the VM's host network so it can reach every stack's
 # 127.0.0.1-published port without joining each stack's Docker network.

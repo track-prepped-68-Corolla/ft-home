@@ -63,6 +63,11 @@ in
 
   # Tailnet node "strix-dvm": Caddy (containers/discoverability.yaml) serves
   # every web UI at http://strix-dvm/<app>/.
+  # Tailnet name `home` (the VM's own hostname stays strix-dvm — microvm
+  # infra keys off it). Applied with `tailscale set` on every start, so the
+  # existing node is renamed in place; Caddy serves Homarr at http://home/.
+  services.tailscale.extraSetFlags = [ "--hostname=home" ];
+
   ft.tailscale = {
     enable = true;
     enableTrayApp = false;

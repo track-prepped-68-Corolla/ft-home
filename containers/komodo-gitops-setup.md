@@ -149,7 +149,7 @@ every image and named volume, which then re-pull / start empty.)
 
 ## Reaching the UIs
 
-strix-dvm joins the tailnet as `strix-dvm`. Until Periphery secrets (section B)
+strix-dvm joins the tailnet as `home` (`--hostname=home` in vms/strix-dvm). Until Periphery secrets (section B)
 are on, it can't read its auth key, so join it once by hand:
 
 ```sh
@@ -162,17 +162,17 @@ that one host — `containers/config/caddy/Caddyfile` is the full map:
 
 | URL | app | one-time setting in the app |
 |---|---|---|
-| `http://strix-dvm/` | Homarr | — |
+| `http://home/` | Homarr | — |
 | `/sonarr` `/radarr` `/prowlarr` | *arr | — (URL base set by env) |
 | `/bazarr` | Bazarr | Settings → General → URL Base = `/bazarr` |
 | `/jellyfin` | Jellyfin | Dashboard → Networking → Base URL = `/jellyfin` |
 | `/qbittorrent/` | qBittorrent | Options → Web UI → tick "Bypass authentication for clients on localhost" (gluetun sets the forwarded listen port through it) |
-| `/ariang/` | AriaNg | RPC: host `strix-dvm`, port 80, path `/jsonrpc` |
+| `/ariang/` | AriaNg | RPC: host `home`, port 80, path `/jsonrpc` |
 | `/grafana` | Grafana | — |
 | `/searxng/` | SearXNG | — |
-| `http://strix-dvm:8123` | Home Assistant | no sub-path support → direct |
-| `http://strix-dvm:9120` | Komodo | direct |
-| `http://strix-dvm:3001` | AnythingLLM | no sub-path support → direct |
+| `http://home:8123` | Home Assistant | no sub-path support → direct |
+| `http://home:9120` | Komodo | direct |
+| `http://home:3001` | AnythingLLM | no sub-path support → direct |
 
 zigbee2mqtt is disabled (commented out in `homeautomation.yaml`) until a Zigbee
 dongle is passed through into the VM.
