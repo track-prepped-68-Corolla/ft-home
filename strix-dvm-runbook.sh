@@ -16,6 +16,7 @@
 set -euo pipefail
 
 VM=strix-dvm
+TAILNET_NAME=home   # the guest's tailnet hostname (vms/strix-dvm --hostname)
 GUEST=10.0.100.2
 IMG_DIR=/var/lib/microvm/$VM
 REPO=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "run inside the ft-home checkout" >&2; exit 1; }
@@ -122,8 +123,8 @@ cmd_verify() {
   grep -oE '^[a-z_]+:|^    [a-z_]+:' "$SECRETS_DIR/komodo.yaml" || echo "  (missing)"
   say "Komodo Core:"
   curl -fsS --max-time 10 -o /dev/null -w '  HTTP %{http_code}\n' "http://$GUEST:9120" || echo "  unreachable"
-  say "Caddy via tailnet (http://$VM/):"
-  curl -fsS --max-time 10 -o /dev/null -w '  HTTP %{http_code}\n' "http://$VM/" || echo "  unreachable"
+  say "Caddy via tailnet (http://$TAILNET_NAME/):"
+  curl -fsS --max-time 10 -o /dev/null -w '  HTTP %{http_code}\n' "http://$TAILNET_NAME/" || echo "  unreachable"
   # One ssh (one security-key touch) for everything inside the guest; each
   # docker call is capped so a wedged dockerd reports instead of hanging.
   say "Guest: secrets, containers, problems:"
