@@ -75,14 +75,6 @@ in
     lib.mkIf autoJoinTailnet
       config.sops.secrets."tailscale/authkey".path;
 
-  # Homarr (containers/discoverability.yaml, bridge homarr0) pings app status
-  # through the VM: Caddy on :80 and Home Assistant (host network) on :8123.
-  # Only those two ports, only from that bridge.
-  networking.firewall.interfaces.homarr0.allowedTCPPorts = [
-    80
-    8123
-  ];
-
   ft.containers = {
     enable = true;
     runtime = "docker";
