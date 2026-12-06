@@ -52,8 +52,10 @@ ft.microvms.instances.strix-dvm.shareSecrets = true;
 
 Both halves go together: `ft.vmSecrets` mounts the share that `shareSecrets`
 provisions on the host. No secrets are declared yet, so nothing is decrypted.
-Deploy once. The guest boots and generates its **persistent** ed25519 host key
-(on its own `sshkeys` volume) — the age recipient the next step needs.
+Deploy once. The guest boots and generates its **persistent** post-quantum
+(ML-KEM-768 + X25519) age identity at `/var/lib/ssh/age-pq.key` (on its own
+`sshkeys` volume) and publishes the recipient the next step needs at
+`/var/lib/ssh/age-pq.pub`.
 
 ```sh
 ft switch
@@ -61,13 +63,13 @@ ft switch
 
 ## B. Periphery secret injection (`ft.komodo.secrets.periphery`)
 
-1. Read the guest's host key and convert it to an age recipient. Find the guest
+1. Read the guest's post-quantum age recipient (`age1pq1…`). Find the guest
    IP from the instance's `vmAddressSuffix` on the microvm0 subnet (strix-dvm
    has suffix `2`, so with the default `ft.microvms.hostAddress` it is
    `10.0.100.2`):
 
    ```sh
-   ssh-keyscan <guest-ip> 2>/dev/null | ssh-to-age
+   ssh root@<guest-ip> cat /var/lib/ssh/age-pq.pub
    ```
 
 2. Add that recipient to `var/secrets/.sops.yaml` as a **separate creation_rule
@@ -121,7 +123,7 @@ ft switch
    ft.komodo.secrets.periphery.enable = true;
    ```
 
-6. Deploy. The guest now decrypts `komodo.yaml` on its own host key; Komodo can
+6. Deploy. The guest now decrypts `komodo.yaml` with its own PQ age identity; Komodo can
    resolve every `[[KEY]]` above at deploy time.
 
    ```sh

@@ -83,7 +83,7 @@ in
   };
 
   # Guest sops plumbing: mounts the host-shared /var/secrets and decrypts
-  # komodo.yaml on the guest's persistent host key. Declares no secrets by
+  # komodo.yaml with the guest's persistent PQ age identity. Declares no secrets by
   # itself — they come from ft.komodo.secrets.* (runbook section B).
   ft.vmSecrets.enable = true;
 
