@@ -150,8 +150,5 @@
 
   # --- AMD NPU/GPU AI STACK ---
   ft.amdAi.enable = true;
-  ft.claudeCode = {
-    enable = true;
-    model = "Qwen3.6-35B-A3B-abliterated";
-  };
+  ft.claudeCode.enable = true;
 }
