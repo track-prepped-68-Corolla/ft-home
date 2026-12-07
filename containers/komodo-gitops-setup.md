@@ -170,7 +170,8 @@ that one host — `containers/config/caddy/Caddyfile` is the full map:
 | `/sonarr` `/radarr` `/prowlarr` | *arr | — (URL base set by env) |
 | `/bazarr` | Bazarr | Settings → General → URL Base = `/bazarr` |
 | `/jellyfin` | Jellyfin | Dashboard → Networking → Base URL = `/jellyfin` |
-| `/qbittorrent/` | qBittorrent | Options → Web UI → tick "Bypass authentication for clients on localhost" (gluetun sets the forwarded listen port through it) |
+| `/sabnzbd/` | SABnzbd | First-run wizard: add your Usenet server. Config → Special → `host_whitelist` add `gluetun, home` (the *arrs/ROMarr call it as `http://gluetun:8080`; it runs behind the VPN) |
+| `/qbittorrent/` | qBittorrent | Options → Web UI → tick "Bypass authentication for clients on localhost" (gluetun sets the forwarded listen port through it). The *arrs/ROMarr reach it at `http://gluetun:8086` |
 | `/ariang/` | AriaNg | RPC: host `home`, port 80, path `/jsonrpc` |
 | `/grafana` | Grafana | — |
 | `/searxng/` | SearXNG | — |

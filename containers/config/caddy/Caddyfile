@@ -36,6 +36,13 @@
 	handle /bazarr* {
 		reverse_proxy 127.0.0.1:6767
 	}
+	# SABnzbd (behind gluetun, published on 8085) serves under /sabnzbd by
+	# default. Present a localhost Host so its hostname verification passes.
+	handle /sabnzbd* {
+		reverse_proxy 127.0.0.1:8085 {
+			header_up Host 127.0.0.1:8085
+		}
+	}
 	# Jellyfin: set Dashboard → Networking → Base URL = /jellyfin once in its UI.
 	handle /jellyfin* {
 		reverse_proxy 127.0.0.1:8096
@@ -44,8 +51,8 @@
 	# Host it expects so its CSRF/host-header checks pass.
 	redir /qbittorrent /qbittorrent/
 	handle_path /qbittorrent/* {
-		reverse_proxy 127.0.0.1:8080 {
-			header_up Host 127.0.0.1:8080
+		reverse_proxy 127.0.0.1:8086 {
+			header_up Host 127.0.0.1:8086
 			header_up -Origin
 			header_up -Referer
 		}

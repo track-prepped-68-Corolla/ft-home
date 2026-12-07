@@ -44,7 +44,7 @@ services:
   #   networks:
   #     - ha-net
   #   ports:
-  #     - "127.0.0.1:8082:8080"   # 8080 = gluetun/qbittorrent, 8081 = cadvisor
+  #     - "127.0.0.1:8082:8080"   # 8080 = gluetun/sabnzbd, 8081 = cadvisor
   #   volumes:
   #     - /srv/host-share/containers/home-automation/zigbee2mqtt:/app/data
   #   devices:
