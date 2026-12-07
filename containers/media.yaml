@@ -162,6 +162,89 @@ services:
       - PGID=${PGID:-1000}
       - TZ=${TZ:-UTC}
 
+  # --- games: RomM (library + player) and ROMarr (finds/grabs ROMs) ---------
+  # Neither app supports a URL sub-path, so they aren't behind Caddy: they're
+  # published on all of the VM's interfaces (= strix + the tailnet only), like
+  # AnythingLLM. RomM http://home:8090, ROMarr http://home:6868.
+  romm-db:
+    image: mariadb:latest
+    container_name: romm-db
+    restart: unless-stopped
+    networks:
+      - media-net
+    volumes:
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/romm/db:/var/lib/mysql
+    environment:
+      - MARIADB_RANDOM_ROOT_PASSWORD=yes   # root is never used; one less secret
+      - MARIADB_DATABASE=romm
+      - MARIADB_USER=romm
+      - MARIADB_PASSWORD=${ROMM_DB_PASSWORD}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  romm:
+    image: rommapp/romm:latest
+    container_name: romm
+    restart: unless-stopped
+    networks:
+      - media-net
+    ports:
+      - "8090:8080"
+    volumes:
+      # Library root; ROMs go in games/roms/<platform>/ (RomM's default
+      # layout), which is exactly what ROMarr's /roms points at below.
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/games:/romm/library
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/romm/resources:/romm/resources
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/romm/assets:/romm/assets
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/romm/config:/romm/config
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/romm/redis:/redis-data
+    environment:
+      - TZ=${TZ:-UTC}
+      - DB_HOST=romm-db
+      - DB_NAME=romm
+      - DB_USER=romm
+      - DB_PASSWD=${ROMM_DB_PASSWORD}
+      - ROMM_AUTH_SECRET_KEY=${ROMM_AUTH_SECRET_KEY}
+      - ROMM_BASE_URL=${ROMM_BASE_URL:-http://home:8090}
+      - HASHEOUS_API_ENABLED=true   # keyless metadata matching
+    depends_on:
+      romm-db:
+        condition: service_healthy
+
+  romarr:
+    image: ghcr.io/blizzhacker/romarr:latest
+    container_name: romarr
+    restart: unless-stopped
+    networks:
+      - media-net
+    ports:
+      - "6868:6868"
+    volumes:
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/romarr:/config
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/games/roms:/roms
+      # Same container path as qBittorrent's, so completed-download paths match.
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/downloads:/downloads
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-UTC}
+      # These only seed the first run; passwords/API keys are entered in
+      # ROMarr's UI (Settings), like the other *arrs. The UI asks for its own
+      # login password on first visit.
+      - LIBRARY_KIND=romm
+      - LIBRARY_URL=http://romm:8080
+      - LIBRARY_USERNAME=romarr   # create this (non-admin) user in RomM
+      - LIBRARY_PATH=/roms
+      - PROWLARR_URL=http://prowlarr:9696/prowlarr   # Prowlarr's URL base
+      # qBittorrent lives in gluetun's network namespace.
+      - QBITTORRENT_URL=http://gluetun:8080
+    depends_on:
+      - romm
+
 networks:
   media-net:
     name: media-net
