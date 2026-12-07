@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# strix-dvm runbook helper — the hands-on steps of containers/komodo-gitops-setup.md.
+# vm-komodo runbook helper — the hands-on steps of containers/komodo-gitops-setup.md.
 #
 # Run on strix from the ft-home checkout. One step per invocation, in order:
 #
-#   ./strix-dvm-runbook.sh resize      # grow docker.img to 60 GiB (stops/starts the VM)
-#   ./strix-dvm-runbook.sh tailscale   # one-time manual tailnet join of the guest
-#   ./strix-dvm-runbook.sh recipient   # guest PQ age recipient -> .sops.yaml
-#   ./strix-dvm-runbook.sh secrets     # write + encrypt var/secrets/komodo.yaml
-#   ./strix-dvm-runbook.sh verify      # check secrets keys, Komodo and Caddy
-#   ./strix-dvm-runbook.sh komodo-env  # Komodo's own creds into komodo.yaml (ft.komodo.sopsEnv)
+#   ./vm-komodo-runbook.sh resize      # grow docker.img to 60 GiB (stops/starts the VM)
+#   ./vm-komodo-runbook.sh tailscale   # one-time manual tailnet join of the guest
+#   ./vm-komodo-runbook.sh recipient   # guest PQ age recipient -> .sops.yaml
+#   ./vm-komodo-runbook.sh secrets     # write + encrypt var/secrets/komodo.yaml
+#   ./vm-komodo-runbook.sh verify      # check secrets keys, Komodo and Caddy
+#   ./vm-komodo-runbook.sh komodo-env  # Komodo's own creds into komodo.yaml (ft.komodo.sopsEnv)
 #
 # Before `recipient`: ft.vmSecrets.enable (guest) + shareSecrets (host), `ft switch`.
 # After `secrets`:    fill media.env VPN blanks, ft.komodo.secrets.periphery.enable,
 #                     commit, `ft switch`, then `verify`.
 set -euo pipefail
 
-VM=strix-dvm
-TAILNET_NAME=home   # the guest's tailnet hostname (vms/strix-dvm --hostname)
+VM=vm-komodo
+TAILNET_NAME=home   # the guest's tailnet hostname (vms/vm-komodo --hostname)
 GUEST=10.0.100.2
 IMG_DIR=/var/lib/microvm/$VM
 REPO=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "run inside the ft-home checkout" >&2; exit 1; }
@@ -69,7 +69,7 @@ cmd_recipient() {
   # `sudo SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt sops ...`; strix root can
   # read the guest's disk anyway, so this costs no isolation).
   awk -v r="$rcpt" '
-    /^keys:/           { print; print "  - &komodo_guest " r "   # strix-dvm guest PQ age key"; next }
+    /^keys:/           { print; print "  - &komodo_guest " r "   # vm-komodo guest PQ age key"; next }
     /^creation_rules:/ { print
                          print "  - path_regex: komodo\\.yaml$"
                          print "    key_groups:"
@@ -157,7 +157,7 @@ cmd_komodo_env() {
     say "Using the database password Postgres was initialised with (from the guest's creds.env)."
   else
     # /opt/komodo is on the guest's ephemeral root and isn't re-seeded once
-    # sopsEnv is on. vms/strix-dvm never set ft.komodo.dbPassword, so Postgres
+    # sopsEnv is on. vms/vm-komodo never set ft.komodo.dbPassword, so Postgres
     # was initialised with the framework default.
     dbpw=komodo
     say "No creds.env on the guest — using the framework default DB password ('komodo')."

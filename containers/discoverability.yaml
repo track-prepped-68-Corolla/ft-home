@@ -1,4 +1,4 @@
-# Front door for strix-dvm, which joins the tailnet as `home` (vms/strix-dvm), and
+# Front door for vm-komodo, which joins the tailnet as `home` (vms/vm-komodo), and
 # Caddy serves every web UI as a path on that one host:
 #   http://home/                 → Homarr dashboard
 #   http://home/<app>/           → see containers/config/caddy/Caddyfile
@@ -31,7 +31,7 @@ services:
       - "127.0.0.1:7575:7575"   # proxied by Caddy at /
     # Status dots are pinged from inside this container: reach the VM via
     # host.docker.internal — Caddy paths on :80, Home Assistant on :8123
-    # (vms/strix-dvm opens exactly those two ports to the homarr0 bridge).
+    # (vms/vm-komodo opens exactly those two ports to the homarr0 bridge).
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:

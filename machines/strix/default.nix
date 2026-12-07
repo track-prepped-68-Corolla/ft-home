@@ -53,15 +53,15 @@
   ft.niri.enable = true;
   services.displayManager.defaultSession = "plasma";
 
-  # Rootful Docker + Komodo microVM, run by reference (guest: vms/strix-dvm,
+  # Rootful Docker + Komodo microVM, run by reference (guest: vms/vm-komodo,
   # which carries the docker/Komodo config + the docker-vm SSH key). The tap
   # interface name + MAC are derived from the instance name automatically.
-  ft.microvms.instances.strix-dvm = {
+  ft.microvms.instances.vm-komodo = {
     enable = true;
     vmAddressSuffix = 2;
     hostInterface = "wlp194s0";
     # Share var/secrets read-only into the guest (paired with ft.vmSecrets in
-    # vms/strix-dvm). Komodo GitOps runbook, section A.
+    # vms/vm-komodo). Komodo GitOps runbook, section A.
     shareSecrets = true;
   };
 
@@ -101,10 +101,10 @@
   # ft.vmSecrets on the guest + ft.microvms.instances.<name>.shareSecrets and
   # ft.komodoApply on the host). To enable it on strix's docker VM, provision
   # each secret BEFORE uncommenting — the toggles are split between the guest
-  # (vms/strix-dvm) and this host.
+  # (vms/vm-komodo) and this host.
   #
   # (1) Guest [secrets] injection into the Stacks Komodo deploys:
-  #     a. In vms/strix-dvm/default.nix set `ft.vmSecrets.enable = true;` and,
+  #     a. In vms/vm-komodo/default.nix set `ft.vmSecrets.enable = true;` and,
   #        e.g., `ft.komodo.secrets.periphery.enable = true;`. Deploy once so the
   #        guest boots and generates its persistent PQ age identity — the sops
   #        recipient, on the sshkeys volume.
@@ -112,7 +112,7 @@
   #        for komodo.yaml:   ssh root@<guest-ip> cat /var/lib/ssh/age-pq.pub
   #     c. Create var/secrets/komodo.yaml with the komodo/periphery_secrets key
   #        (a [secrets] TOML). The sops tree is already shared into the VM
-  #        (shareSecrets on the strix-dvm instance above).
+  #        (shareSecrets on the vm-komodo instance above).
   #
   # (2) Auto-reconcile Komodo with containers/ on every `ft switch`:
   #     a. Komodo -> Settings -> API Keys -> create a key.
@@ -120,7 +120,7 @@
   #          KOMODO_API_KEY=K-...   KOMODO_API_SECRET=S-...
   #     c. Generate + commit the sync manifest:  ft komodo-sync (run on strix so
   #        the git remote resolves to the real GitHub URL). Then uncomment:
-  ft.komodoApply.strix-dvm.enable = true;
+  ft.komodoApply.vm-komodo.enable = true;
 
   ft.gaming.enable = true;
 

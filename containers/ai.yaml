@@ -1,4 +1,4 @@
-# Local AI companion stack, deployed by Komodo onto strix-dvm.
+# Local AI companion stack, deployed by Komodo onto vm-komodo.
 #
 # Lemonade itself is NOT in this file: it runs natively on strix (ft.amdAi,
 # machines/strix/modules/amd-ai.nix) so it can reach the NPU/iGPU directly, and
