@@ -36,8 +36,8 @@
 	handle /bazarr* {
 		reverse_proxy 127.0.0.1:6767
 	}
-	# SABnzbd serves under /sabnzbd by default. Present a localhost Host so its
-	# hostname verification passes without whitelisting every name.
+	# SABnzbd (behind gluetun, port pinned to 8085) serves under /sabnzbd by
+	# default. Present a localhost Host so its hostname verification passes.
 	handle /sabnzbd* {
 		reverse_proxy 127.0.0.1:8085 {
 			header_up Host 127.0.0.1:8085

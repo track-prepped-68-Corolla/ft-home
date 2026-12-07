@@ -13,6 +13,7 @@ services:
       - "127.0.0.1:8080:8080"   # qbittorrent web UI
       - "127.0.0.1:6800:6800"   # aria2 RPC
       - "127.0.0.1:6880:6880"   # ariang web UI (p3terx/ariang listens on 6880)
+      - "127.0.0.1:8085:8085"   # sabnzbd web UI (port pinned by config/sabnzbd/set-port.sh)
       # BT listen port comes from VPN port forwarding, not a host binding
     environment:
       - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER}
@@ -162,28 +163,30 @@ services:
       - PGID=${PGID:-1000}
       - TZ=${TZ:-UTC}
 
-  # Usenet downloader. Not behind gluetun: Usenet is SSL to your provider, and
-  # in gluetun's namespace it would clash with qBittorrent on 8080. SABnzbd
-  # serves under /sabnzbd itself (its default URL base), so Caddy passes the
-  # path through. The *arrs/ROMarr reach it at http://sabnzbd:8080 — add
-  # `sabnzbd` and `home` to Config → Special → host_whitelist.
+  # Usenet downloader, behind the VPN like the torrent clients. It shares
+  # gluetun's network namespace with qBittorrent (which owns 8080), so
+  # config/sabnzbd/set-port.sh pins its web port to 8085 before it starts.
+  # Serves under /sabnzbd itself (its default URL base); Caddy passes the path
+  # through. The *arrs/ROMarr reach it at http://gluetun:8085 — add `gluetun`
+  # and `home` to Config → Special → host_whitelist.
   sabnzbd:
     image: lscr.io/linuxserver/sabnzbd:latest
     container_name: sabnzbd
     restart: unless-stopped
-    networks:
-      - media-net
-    ports:
-      - "127.0.0.1:8085:8080"
+    network_mode: "service:gluetun"
     volumes:
       - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/sabnzbd:/config
       # Same /downloads as qBittorrent and the *arrs, so import paths match.
       - ${MEDIA_ROOT:-/srv/host-share/containers/media}/downloads:/downloads
       - ${MEDIA_ROOT:-/srv/host-share/containers/media}/downloads/incomplete-usenet:/incomplete-downloads
+      - ./config/sabnzbd/set-port.sh:/custom-cont-init.d/10-set-port.sh:ro
     environment:
       - PUID=${PUID:-1000}
       - PGID=${PGID:-1000}
       - TZ=${TZ:-UTC}
+    depends_on:
+      gluetun:
+        condition: service_healthy
 
   # --- games: RomM (library + player) and ROMarr (finds/grabs ROMs) ---------
   # Neither app supports a URL sub-path, so they aren't behind Caddy: they're
@@ -265,7 +268,7 @@ services:
       - PROWLARR_URL=http://prowlarr:9696/prowlarr   # Prowlarr's URL base
       # qBittorrent lives in gluetun's network namespace.
       - QBITTORRENT_URL=http://gluetun:8080
-      - SABNZBD_URL=http://sabnzbd:8080   # API key goes in ROMarr's UI
+      - SABNZBD_URL=http://gluetun:8085   # API key goes in ROMarr's UI
     depends_on:
       - romm
 
