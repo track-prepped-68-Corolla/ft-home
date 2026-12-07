@@ -37,6 +37,8 @@ Secrets that must go into `komodo/periphery_secrets` (names must match the
 | `GRAFANA_ADMIN_PASSWORD` | Grafana `admin` password (the stack refuses to start without it) |
 | `SEARXNG_SECRET` | any strong random string (SearXNG `server.secret_key`) |
 | `ANYTHINGLLM_JWT_SECRET` | any strong random string (AnythingLLM session signing) |
+| `ROMM_DB_PASSWORD` | any strong random string (RomM's MariaDB user) |
+| `ROMM_AUTH_SECRET_KEY` | `openssl rand -hex 32` (RomM session signing) |
 
 ---
 
@@ -107,6 +109,8 @@ ft switch
            GRAFANA_ADMIN_PASSWORD       = "your-grafana-admin-password"
            SEARXNG_SECRET               = "any-strong-random-string"
            ANYTHINGLLM_JWT_SECRET       = "any-strong-random-string"
+           ROMM_DB_PASSWORD             = "any-strong-random-string"
+           ROMM_AUTH_SECRET_KEY         = "output-of-openssl-rand-hex-32"
    tailscale:
        # Reusable auth key (Tailscale admin console → Settings → Keys) so the
        # vm-komodo node auto-joins the tailnet — see vms/vm-komodo.
@@ -173,6 +177,8 @@ that one host — `containers/config/caddy/Caddyfile` is the full map:
 | `http://home:8123` | Home Assistant | no sub-path support → direct |
 | `http://home:9120` | Komodo | direct |
 | `http://home:3001` | AnythingLLM | no sub-path support → direct |
+| `http://home:8090` | RomM | no sub-path support → direct. First visit creates the admin; then add a non-admin `romarr` user (with scan permission) for ROMarr |
+| `http://home:6868` | ROMarr | no sub-path support → direct. First visit sets its password; in Settings enter the RomM `romarr` password, the Prowlarr API key and qBittorrent login |
 
 zigbee2mqtt is disabled (commented out in `homeautomation.yaml`) until a Zigbee
 dongle is passed through into the VM.

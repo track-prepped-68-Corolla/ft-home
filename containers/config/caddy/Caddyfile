@@ -13,6 +13,8 @@
 #   Home Assistant  http://home:8123   (host network)
 #   Komodo          http://home:9120
 #   AnythingLLM     http://home:3001
+#   RomM            http://home:8090
+#   ROMarr          http://home:6868
 {
 	# Plain HTTP on the tailnet; no public certificates to obtain.
 	auto_https off
