@@ -11,10 +11,15 @@ services:
     container_name: caddy
     restart: unless-stopped
     network_mode: host
+    # --watch reloads on Caddyfile changes, so a pulled route change takes
+    # effect without recreating the container.
+    command: caddy run --config /etc/caddy/Caddyfile --adapter caddyfile --watch
     volumes:
       # Config comes straight from the repo; state lives on the persistent
       # host share (the microVM's root filesystem is wiped on restart).
-      - ./config/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The directory is mounted, not the file: git replaces the Caddyfile
+      # on pull, and a single-file bind mount would keep the old copy.
+      - ./config/caddy:/etc/caddy:ro
       - ${DISCOVERABILITY_ROOT:-/srv/host-share/containers/discoverability}/caddy/data:/data
       - ${DISCOVERABILITY_ROOT:-/srv/host-share/containers/discoverability}/caddy/config:/config
 
