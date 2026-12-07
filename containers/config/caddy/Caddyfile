@@ -36,12 +36,12 @@
 	handle /bazarr* {
 		reverse_proxy 127.0.0.1:6767
 	}
-	# SABnzbd (behind gluetun, published on 8085) serves under /sabnzbd by
-	# default. Present a localhost Host so its hostname verification passes.
+	# SABnzbd (behind gluetun, published on 8085): set Config → General →
+	# URL Base = /sabnzbd once in its UI. The real Host (home) is passed through
+	# because SABnzbd builds absolute redirects from it — add `home` (and
+	# `gluetun`) to Config → Special → host_whitelist.
 	handle /sabnzbd* {
-		reverse_proxy 127.0.0.1:8085 {
-			header_up Host 127.0.0.1:8085
-		}
+		reverse_proxy 127.0.0.1:8085
 	}
 	# Jellyfin: set Dashboard → Networking → Base URL = /jellyfin once in its UI.
 	handle /jellyfin* {

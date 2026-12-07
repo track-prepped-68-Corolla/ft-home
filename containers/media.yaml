@@ -167,8 +167,8 @@ services:
 
   # Usenet downloader, behind the VPN like the torrent clients (shares
   # gluetun's network namespace; qBittorrent moved to 8086 to free 8080).
-  # Serves under /sabnzbd itself (its default URL base); Caddy passes the path
-  # through. The *arrs/ROMarr reach it at http://gluetun:8080 — add `gluetun`
+  # Set Config → General → URL Base = /sabnzbd once in its UI; Caddy passes
+  # the path through. The *arrs/ROMarr reach it at http://gluetun:8080 — add `gluetun`
   # and `home` to Config → Special → host_whitelist.
   sabnzbd:
     image: lscr.io/linuxserver/sabnzbd:latest
