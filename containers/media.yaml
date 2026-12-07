@@ -162,6 +162,29 @@ services:
       - PGID=${PGID:-1000}
       - TZ=${TZ:-UTC}
 
+  # Usenet downloader. Not behind gluetun: Usenet is SSL to your provider, and
+  # in gluetun's namespace it would clash with qBittorrent on 8080. SABnzbd
+  # serves under /sabnzbd itself (its default URL base), so Caddy passes the
+  # path through. The *arrs/ROMarr reach it at http://sabnzbd:8080 — add
+  # `sabnzbd` and `home` to Config → Special → host_whitelist.
+  sabnzbd:
+    image: lscr.io/linuxserver/sabnzbd:latest
+    container_name: sabnzbd
+    restart: unless-stopped
+    networks:
+      - media-net
+    ports:
+      - "127.0.0.1:8085:8080"
+    volumes:
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/sabnzbd:/config
+      # Same /downloads as qBittorrent and the *arrs, so import paths match.
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/downloads:/downloads
+      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/downloads/incomplete-usenet:/incomplete-downloads
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-UTC}
+
   # --- games: RomM (library + player) and ROMarr (finds/grabs ROMs) ---------
   # Neither app supports a URL sub-path, so they aren't behind Caddy: they're
   # published on all of the VM's interfaces (= strix + the tailnet only), like
@@ -242,6 +265,7 @@ services:
       - PROWLARR_URL=http://prowlarr:9696/prowlarr   # Prowlarr's URL base
       # qBittorrent lives in gluetun's network namespace.
       - QBITTORRENT_URL=http://gluetun:8080
+      - SABNZBD_URL=http://sabnzbd:8080   # API key goes in ROMarr's UI
     depends_on:
       - romm
 
