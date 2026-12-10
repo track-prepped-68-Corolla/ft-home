@@ -268,7 +268,7 @@ services:
       - PROWLARR_URL=http://prowlarr:9696/prowlarr   # Prowlarr's URL base
       # qBittorrent lives in gluetun's network namespace.
       - QBITTORRENT_URL=http://gluetun:8086
-      - SABNZBD_URL=http://gluetun:8080   # API key goes in ROMarr's UI
+      - SABNZBD_URL=http://gluetun:8080/sabnzbd   # its URL base; API key goes in ROMarr's UI
     depends_on:
       - romm
 
