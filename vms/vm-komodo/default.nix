@@ -1,9 +1,9 @@
 # =============================================================================
-# strix-dvm — strix's rootful Docker + Komodo microVM guest
+# vm-komodo — strix's rootful Docker + Komodo microVM guest
 # =============================================================================
 #
-# Standalone guest (nixosConfigurations.strix-dvm), run on strix by reference via
-# ft.microvms.instances.strix-dvm in machines/strix/default.nix. Komodo on
+# Standalone guest (nixosConfigurations.vm-komodo), run on strix by reference via
+# ft.microvms.instances.vm-komodo in machines/strix/default.nix. Komodo on
 # plaintext defaults; persistent state on the auto host share at /srv/host-share.
 # The tap interface (name + MAC) is derived from the VM name by the guest
 # baseline, so it always matches the host's ft.microvms lease.
@@ -33,7 +33,7 @@ in
 
   microvm.volumes = [
     {
-      image = "/var/lib/microvm/strix-dvm/docker.img";
+      image = "/var/lib/microvm/vm-komodo/docker.img";
       mountPoint = "/var/lib/docker";
       # 60 GiB: all stacks' images + named volumes (metrics, logs, AnythingLLM).
       # microvm only creates the image when absent — an existing 20 GiB
@@ -43,7 +43,7 @@ in
     {
       # tailscaled state: the guest root is wiped on restart, and without this
       # the VM would register as a brand-new tailnet node on every boot.
-      image = "/var/lib/microvm/strix-dvm/tailscale.img";
+      image = "/var/lib/microvm/vm-komodo/tailscale.img";
       mountPoint = "/var/lib/tailscale";
       size = 64;
     }
@@ -61,8 +61,13 @@ in
     "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIDgZCe1UZA1E7bCpTWz5NUMHlGUq16nOobSJ2LyyZCP2AAAABHNzaDo= track-prepped-68-Corolla@protonmail.com"
   ];
 
-  # Tailnet node "strix-dvm": Caddy (containers/discoverability.yaml) serves
-  # every web UI at http://strix-dvm/<app>/.
+  # Tailnet node "vm-komodo": Caddy (containers/discoverability.yaml) serves
+  # every web UI at http://vm-komodo/<app>/.
+  # Tailnet name `home` (the VM's own hostname stays vm-komodo — microvm
+  # infra keys off it). Applied with `tailscale set` on every start, so the
+  # existing node is renamed in place; Caddy serves Homarr at http://home/.
+  services.tailscale.extraSetFlags = [ "--hostname=home" ];
+
   ft.tailscale = {
     enable = true;
     enableTrayApp = false;
@@ -75,6 +80,14 @@ in
     lib.mkIf autoJoinTailnet
       config.sops.secrets."tailscale/authkey".path;
 
+  # Homarr (containers/discoverability.yaml, bridge homarr0) pings app status
+  # through the VM: Caddy on :80 and Home Assistant (host network) on :8123.
+  # Only those two ports, only from that bridge.
+  networking.firewall.interfaces.homarr0.allowedTCPPorts = [
+    80
+    8123
+  ];
+
   ft.containers = {
     enable = true;
     runtime = "docker";
@@ -83,7 +96,7 @@ in
   };
 
   # Guest sops plumbing: mounts the host-shared /var/secrets and decrypts
-  # komodo.yaml on the guest's persistent host key. Declares no secrets by
+  # komodo.yaml with the guest's persistent PQ age identity. Declares no secrets by
   # itself — they come from ft.komodo.secrets.* (runbook section B).
   ft.vmSecrets.enable = true;
 
@@ -95,7 +108,7 @@ in
     secrets.periphery.enable = true;
     # Komodo's own credentials (DB password, JWT + webhook secrets, init admin
     # password) from komodo/env in komodo.yaml instead of the Nix store.
-    # Added by `strix-dvm-runbook.sh komodo-env`; the DB password stays what
+    # Added by `vm-komodo-runbook.sh komodo-env`; the DB password stays what
     # Postgres was initialised with.
     sopsEnv.enable = true;
     backupsPath = "/srv/host-share/backups";

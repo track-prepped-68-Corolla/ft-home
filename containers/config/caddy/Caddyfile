@@ -1,6 +1,6 @@
 # Caddyfile for the `discoverability` stack (containers/discoverability.yaml).
 #
-# One host, one path per app: http://strix-dvm/<app>/ over the tailnet.
+# One host, one path per app: http://home/<app>/ over the tailnet.
 # Caddy runs with network_mode: host, so every upstream is a port the other
 # stacks publish on the VM's 127.0.0.1.
 #
@@ -10,9 +10,11 @@
 #   handle_path  — app doesn't know about the prefix; Caddy strips it.
 #
 # Not proxied (no sub-path support): reach them directly on the tailnet.
-#   Home Assistant  http://strix-dvm:8123   (host network)
-#   Komodo          http://strix-dvm:9120
-#   AnythingLLM     http://strix-dvm:3001
+#   Home Assistant  http://home:8123   (host network)
+#   Komodo          http://home:9120
+#   AnythingLLM     http://home:3001
+#   RomM            http://home:8090
+#   ROMarr          http://home:6868
 {
 	# Plain HTTP on the tailnet; no public certificates to obtain.
 	auto_https off
@@ -34,6 +36,13 @@
 	handle /bazarr* {
 		reverse_proxy 127.0.0.1:6767
 	}
+	# SABnzbd (behind gluetun, published on 8085): set Config → General →
+	# URL Base = /sabnzbd once in its UI. The real Host (home) is passed through
+	# because SABnzbd builds absolute redirects from it — add `home` (and
+	# `gluetun`) to Config → Special → host_whitelist.
+	handle /sabnzbd* {
+		reverse_proxy 127.0.0.1:8085
+	}
 	# Jellyfin: set Dashboard → Networking → Base URL = /jellyfin once in its UI.
 	handle /jellyfin* {
 		reverse_proxy 127.0.0.1:8096
@@ -42,8 +51,8 @@
 	# Host it expects so its CSRF/host-header checks pass.
 	redir /qbittorrent /qbittorrent/
 	handle_path /qbittorrent/* {
-		reverse_proxy 127.0.0.1:8080 {
-			header_up Host 127.0.0.1:8080
+		reverse_proxy 127.0.0.1:8086 {
+			header_up Host 127.0.0.1:8086
 			header_up -Origin
 			header_up -Referer
 		}

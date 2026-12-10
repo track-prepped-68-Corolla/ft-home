@@ -114,6 +114,26 @@ in
       icon = steamGridDB "icon/164f545c22e17e5e9298b1c84b9e3e1e.png" "sha256-86NVZgWvzl2TZmN0pCK4SDmuHU9bYGpyTB57Y8v0Va4=";
     };
   };
+  # Android TV apps (ft.waydroid on lyra). ft-waydroid-app is on the system
+  # PATH, which this standalone Home Manager config can't reference by store
+  # path. Install each app once from Aurora Store (open the full Android UI with
+  # `ft-waydroid-app` and no argument), then its shortcut launches it directly.
+  programs.steam.config.nonSteamApps."Dropout" = {
+    target = "/run/current-system/sw/bin/ft-waydroid-app";
+    args = [ "com.collegehumor.chdropout" ];
+    # Library artwork from SteamGridDB ("Dropout (Website)", game 5359704).
+    artwork = {
+      cover = steamGridDB "grid/9f28797679adfa72bdbcada10625b6ec.png" "sha256-U2aIYuBSmtxoavc4sgH6BKhVbg+NT6MG/BTnKc1l9Lc=";
+      header = steamGridDB "grid/7c27c0e161846cb63ca168c5230cbba8.png" "sha256-semC6+TIsWLRSfHCUIwobhkY3HQwPykfPnFeLQyIVKw=";
+      hero = steamGridDB "hero/6371bfdb2dcbb63dcd363fb19c1d4718.png" "sha256-Cubdmo3u8gxWEQGmqO4BmsjO7fxOndpogi2NybrtGjA=";
+      logo = steamGridDB "logo/cf07d2c050178ace5c71cc0e05891088.png" "sha256-9T00r4HqhOHdxur3FO6KCMQHT6nBBjx9tDkuRU8GHsc=";
+      icon = steamGridDB "icon/b5577aba45689865029e06cbcfed73ca.png" "sha256-msWcUxa4/cS8NFtNItktNbXx9nIZs03/NApwdaoQ0W4=";
+    };
+  };
+  # The full Android TV UI, for installing apps from Aurora Store / Obtainium.
+  programs.steam.config.nonSteamApps."Android TV" = {
+    target = "/run/current-system/sw/bin/ft-waydroid-app";
+  };
   # Reboot straight into the UEFI firmware setup from Gaming Mode.
   # logind lets the active local session set the firmware-setup flag and
   # reboot without a password, which media's autologin session is.

@@ -6,14 +6,14 @@ sections A and B on **strix**, top to bottom.
 
 ## Current state
 
-- **Done — auto-reconcile (section C):** `ft.komodoApply.strix-dvm.enable = true`
+- **Done — auto-reconcile (section C):** `ft.komodoApply.vm-komodo.enable = true`
   is on in `machines/strix/default.nix`, `containers/komodo-sync.toml` is
   generated and committed, and every `ft switch` reconciles Komodo with
   `containers/` over the API.
 - **Done — Periphery secret injection (sections A + B):** `ft.vmSecrets` +
   `shareSecrets` are on, the guest recipient is in `.sops.yaml`,
   `var/secrets/komodo.yaml` exists, and `ft.komodo.secrets.periphery` is on.
-  After the deploy that turns it on, run `sudo microvm -Ru strix-dvm` (a
+  After the deploy that turns it on, run `sudo microvm -Ru vm-komodo` (a
   plain `ft switch` doesn't rebuild the guest).
 - `containers/*.env` sidecars are scaffolded. `ft komodo-sync` embeds
   each one as its stack's `environment`, so the compose `${VAR}`s resolve.
@@ -22,8 +22,8 @@ sections A and B on **strix**, top to bottom.
   - Secret refs use `[[KEY]]`, resolved by Komodo from the Periphery `[secrets]`
     block you create in section B.
 
-The microVM is a standalone guest (`vms/strix-dvm/`) that strix runs by
-reference through `ft.microvms.instances.strix-dvm`. Guest-side toggles go in
+The microVM is a standalone guest (`vms/vm-komodo/`) that strix runs by
+reference through `ft.microvms.instances.vm-komodo`. Guest-side toggles go in
 the `vms/` file; host-side toggles go in the machine file.
 
 Secrets that must go into `komodo/periphery_secrets` (names must match the
@@ -37,23 +37,27 @@ Secrets that must go into `komodo/periphery_secrets` (names must match the
 | `GRAFANA_ADMIN_PASSWORD` | Grafana `admin` password (the stack refuses to start without it) |
 | `SEARXNG_SECRET` | any strong random string (SearXNG `server.secret_key`) |
 | `ANYTHINGLLM_JWT_SECRET` | any strong random string (AnythingLLM session signing) |
+| `ROMM_DB_PASSWORD` | any strong random string (RomM's MariaDB user) |
+| `ROMM_AUTH_SECRET_KEY` | `openssl rand -hex 32` (RomM session signing) |
 
 ---
 
 ## A. Enable the guest's sops plumbing
 
 ```nix
-# vms/strix-dvm/default.nix — guest sops plumbing
+# vms/vm-komodo/default.nix — guest sops plumbing
 ft.vmSecrets.enable = true;
 
 # machines/strix/default.nix — share var/secrets into the guest (read-only)
-ft.microvms.instances.strix-dvm.shareSecrets = true;
+ft.microvms.instances.vm-komodo.shareSecrets = true;
 ```
 
 Both halves go together: `ft.vmSecrets` mounts the share that `shareSecrets`
 provisions on the host. No secrets are declared yet, so nothing is decrypted.
-Deploy once. The guest boots and generates its **persistent** ed25519 host key
-(on its own `sshkeys` volume) — the age recipient the next step needs.
+Deploy once. The guest boots and generates its **persistent** post-quantum
+(ML-KEM-768 + X25519) age identity at `/var/lib/ssh/age-pq.key` (on its own
+`sshkeys` volume) and publishes the recipient the next step needs at
+`/var/lib/ssh/age-pq.pub`.
 
 ```sh
 ft switch
@@ -61,13 +65,13 @@ ft switch
 
 ## B. Periphery secret injection (`ft.komodo.secrets.periphery`)
 
-1. Read the guest's host key and convert it to an age recipient. Find the guest
-   IP from the instance's `vmAddressSuffix` on the microvm0 subnet (strix-dvm
+1. Read the guest's post-quantum age recipient (`age1pq1…`). Find the guest
+   IP from the instance's `vmAddressSuffix` on the microvm0 subnet (vm-komodo
    has suffix `2`, so with the default `ft.microvms.hostAddress` it is
    `10.0.100.2`):
 
    ```sh
-   ssh-keyscan <guest-ip> 2>/dev/null | ssh-to-age
+   ssh root@<guest-ip> cat /var/lib/ssh/age-pq.pub
    ```
 
 2. Add that recipient to `var/secrets/.sops.yaml` as a **separate creation_rule
@@ -105,9 +109,11 @@ ft switch
            GRAFANA_ADMIN_PASSWORD       = "your-grafana-admin-password"
            SEARXNG_SECRET               = "any-strong-random-string"
            ANYTHINGLLM_JWT_SECRET       = "any-strong-random-string"
+           ROMM_DB_PASSWORD             = "any-strong-random-string"
+           ROMM_AUTH_SECRET_KEY         = "output-of-openssl-rand-hex-32"
    tailscale:
        # Reusable auth key (Tailscale admin console → Settings → Keys) so the
-       # strix-dvm node auto-joins the tailnet — see vms/strix-dvm.
+       # vm-komodo node auto-joins the tailnet — see vms/vm-komodo.
        authkey: tskey-auth-...
    ```
 
@@ -117,11 +123,11 @@ ft switch
 5. Turn the Periphery tier on in the guest:
 
    ```nix
-   # vms/strix-dvm/default.nix — inside the existing ft.komodo block
+   # vms/vm-komodo/default.nix — inside the existing ft.komodo block
    ft.komodo.secrets.periphery.enable = true;
    ```
 
-6. Deploy. The guest now decrypts `komodo.yaml` on its own host key; Komodo can
+6. Deploy. The guest now decrypts `komodo.yaml` with its own PQ age identity; Komodo can
    resolve every `[[KEY]]` above at deploy time.
 
    ```sh
@@ -130,16 +136,16 @@ ft switch
 
 ## Grow the Docker volume to 60 GiB (one-time)
 
-`vms/strix-dvm` now asks for a 60 GiB `/var/lib/docker`, but microvm only
+`vms/vm-komodo` now asks for a 60 GiB `/var/lib/docker`, but microvm only
 creates the image when it is missing — an existing 20 GiB `docker.img` stays
 20 GiB. Grow it once on **strix** with the VM stopped:
 
 ```sh
-sudo systemctl stop microvm@strix-dvm
-sudo truncate -s 60G /var/lib/microvm/strix-dvm/docker.img
-sudo e2fsck -f /var/lib/microvm/strix-dvm/docker.img
-sudo resize2fs /var/lib/microvm/strix-dvm/docker.img
-sudo systemctl start microvm@strix-dvm
+sudo systemctl stop microvm@vm-komodo
+sudo truncate -s 60G /var/lib/microvm/vm-komodo/docker.img
+sudo e2fsck -f /var/lib/microvm/vm-komodo/docker.img
+sudo resize2fs /var/lib/microvm/vm-komodo/docker.img
+sudo systemctl start microvm@vm-komodo
 ```
 
 (Or delete `docker.img` and let it be recreated at 60 GiB — this throws away
@@ -147,7 +153,7 @@ every image and named volume, which then re-pull / start empty.)
 
 ## Reaching the UIs
 
-strix-dvm joins the tailnet as `strix-dvm`. Until Periphery secrets (section B)
+vm-komodo joins the tailnet as `home` (`--hostname=home` in vms/vm-komodo). Until Periphery secrets (section B)
 are on, it can't read its auth key, so join it once by hand:
 
 ```sh
@@ -160,17 +166,20 @@ that one host — `containers/config/caddy/Caddyfile` is the full map:
 
 | URL | app | one-time setting in the app |
 |---|---|---|
-| `http://strix-dvm/` | Homarr | — |
+| `http://home/` | Homarr | — |
 | `/sonarr` `/radarr` `/prowlarr` | *arr | — (URL base set by env) |
 | `/bazarr` | Bazarr | Settings → General → URL Base = `/bazarr` |
 | `/jellyfin` | Jellyfin | Dashboard → Networking → Base URL = `/jellyfin` |
-| `/qbittorrent/` | qBittorrent | Options → Web UI → tick "Bypass authentication for clients on localhost" (gluetun sets the forwarded listen port through it) |
-| `/ariang/` | AriaNg | RPC: host `strix-dvm`, port 80, path `/jsonrpc` |
+| `/sabnzbd/` | SABnzbd | First run (before the URL base is set, reach it via `ssh -L 8085:127.0.0.1:8085 root@10.0.100.2` → `http://127.0.0.1:8085/`): wizard, add your Usenet server; Config → General → External internet access = Full Web interface (Caddy forwards your tailnet `100.x` address, which SABnzbd otherwise rejects as "External internet access denied"; if it blocks the wizard too, `docker exec sabnzbd sed -i 's/^inet_exposure = .*/inet_exposure = 4/' /config/sabnzbd.ini && docker restart sabnzbd`); Config → General → URL Base = `/sabnzbd`; Config → Special → `host_whitelist` add `gluetun, home` (the *arrs/ROMarr call it as `http://gluetun:8080`; it runs behind the VPN) |
+| `/qbittorrent/` | qBittorrent | Options → Web UI → tick "Bypass authentication for clients on localhost" (gluetun sets the forwarded listen port through it). The *arrs/ROMarr reach it at `http://gluetun:8086` |
+| `/ariang/` | AriaNg | RPC: host `home`, port 80, path `/jsonrpc` |
 | `/grafana` | Grafana | — |
 | `/searxng/` | SearXNG | — |
-| `http://strix-dvm:8123` | Home Assistant | no sub-path support → direct |
-| `http://strix-dvm:9120` | Komodo | direct |
-| `http://strix-dvm:3001` | AnythingLLM | no sub-path support → direct |
+| `http://home:8123` | Home Assistant | no sub-path support → direct |
+| `http://home:9120` | Komodo | direct |
+| `http://home:3001` | AnythingLLM | no sub-path support → direct |
+| `http://home:8090` | RomM | no sub-path support → direct. First visit creates the admin; then add a non-admin `romarr` user (with scan permission) for ROMarr |
+| `http://home:6868` | ROMarr | no sub-path support → direct. First visit sets its password; in Settings enter the RomM `romarr` password, the Prowlarr API key and qBittorrent login |
 
 zigbee2mqtt is disabled (commented out in `homeautomation.yaml`) until a Zigbee
 dongle is passed through into the VM.
@@ -214,10 +223,10 @@ Kept for reference, or for setting up another host such as mimir.
 4. In `machines/strix/default.nix`, enable:
 
    ```nix
-   ft.komodoApply.strix-dvm.enable = true;
+   ft.komodoApply.vm-komodo.enable = true;
    ```
 
-5. Deploy. On this and every future `ft switch`, `komodo-apply-strix-dvm.service`
+5. Deploy. On this and every future `ft switch`, `komodo-apply-vm-komodo.service`
    on the host waits for Komodo Core,
    then creates the ResourceSync (if absent) and executes it over the API — no
    UI, no manual clicks.
@@ -245,17 +254,17 @@ framework defaults baked into the Nix store. To move them into sops:
 
 1. In the Komodo UI, change the `admin` password (the init password only
    applies to a fresh database).
-2. `./strix-dvm-runbook.sh komodo-env` — adds `komodo.env` to
+2. `./vm-komodo-runbook.sh komodo-env` — adds `komodo.env` to
    `var/secrets/komodo.yaml` (random JWT/webhook secrets; the DB password is read
    from the guest's `/opt/komodo/creds.env`, i.e. what Postgres was initialised
    with — re-running it on an existing `komodo.env` fixes just that line). Commit + push.
-3. Only then set `ft.komodo.sopsEnv.enable = true;` in `vms/strix-dvm` and
+3. Only then set `ft.komodo.sopsEnv.enable = true;` in `vms/vm-komodo` and
    `ft switch` — enabling it before the key exists breaks the guest's secrets.
 
 ## Notes
 
 - `ft komodo-apply` / `ft komodo-deploy [stack]` find the Komodo URL and API
-  key themselves (from `/etc/ft/komodo/strix-dvm.env`, written by
+  key themselves (from `/etc/ft/komodo/vm-komodo.env`, written by
   `ft.komodoApply`, reading the key via sudo) — no `KOMODO_*` exports needed.
 
 - `managed = false` in the generated sync means it never deletes resources it

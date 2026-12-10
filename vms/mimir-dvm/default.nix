@@ -10,7 +10,7 @@
 #
 # TODO: add admin SSH public key(s) for docker-vm access once known
 # (services.openssh + users.users.root.openssh.authorizedKeys, as in
-# vms/strix-dvm). Komodo [secrets] / host auto-apply pending the decoupled
+# vms/vm-komodo). Komodo [secrets] / host auto-apply pending the decoupled
 # guest-secrets design.
 # =============================================================================
 { ... }:
