@@ -19,7 +19,7 @@
 #      manual `tailscale up` needed once var/secrets/secrets.yaml carries a
 #      valid tailscale/authkey
 # =============================================================================
-{ config, ... }:
+{ config, pkgs, ... }:
 
 let
   # var/local/repoPath is a single file shared by every machine's default.nix,
@@ -192,6 +192,32 @@ in
   # deploy: YouTube -> Settings -> Link with TV code, then over SSH run
   # `sudo ft-isponsorblocktv-pair` and enter the code.
   ft.isponsorblocktv.enable = true;
+
+  # --- ANDROID TV (Waydroid) ---
+  # Android TV 16 (WayDroid-ATV, vanilla/no GApps) in a Waydroid container. Apps
+  # come from Aurora Store (anonymous Google Play access, e.g. Dropout) and
+  # Obtainium (open-source apps straight from their GitHub/GitLab releases);
+  # both are installed by ft-waydroid-app on the first session and then update
+  # themselves. Each Android app is a non-Steam shortcut in users/media that
+  # runs `ft-waydroid-app <android.package>`.
+  ft.waydroid = {
+    enable = true;
+    image = "androidtv";
+    # Known image bug: setup otherwise stalls on the Bluetooth-remote pairing
+    # screen.
+    properties."atv.setup.bt_remote_pairing" = "false";
+    apks = [
+      (pkgs.fetchurl {
+        url = "https://f-droid.org/repo/com.aurora.store_76.apk";
+        hash = "sha256-/Zx12Q0PSnwTK5tKWizxmSpF4DuNj/mIt9z7wNssTRE=";
+      })
+      # versionCode suffix 3 = the x86_64 split APK.
+      (pkgs.fetchurl {
+        url = "https://f-droid.org/repo/dev.imranr.obtainium.fdroid_23623.apk";
+        hash = "sha256-/m/f7IJvUM1WXlSArgUcxYg/xlqy7Inztv2Uny6Nbh8=";
+      })
+    ];
+  };
 
   ft.jovian = {
     enable = true;
