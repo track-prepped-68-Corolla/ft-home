@@ -53,9 +53,8 @@ in
   '';
 
   # --- WEBAPPS ---
-  # Jellyfin is deliberately omitted for now: it runs in a container on mimir
-  # (see ft-home/containers/media.yaml) with no committed reverse proxy or
-  # stable URL yet. Add it here once that's wired up.
+  # Jellyfin isn't a webapp: it has a native client (the "Jellyfin" non-Steam
+  # shortcut below).
   ft.webapps = {
     enable = true;
     apps.youtube = {
@@ -99,6 +98,18 @@ in
       logo = steamGridDB "logo/9270ed65887df039e9270acf3e6d083a.png" "sha256-MkaFUwBWx1Uje4v8DuokC3pMq02ijsdZ+dGQx+OGzok=";
       icon = steamGridDB "icon/fee63dbf9ecae028b17151670b5945ff.png" "sha256-vtE7vowTGCApF/iWYGAw6ABwvrN/xVQmpCOFoTKpFLA=";
     };
+  };
+  # Jellyfin Desktop: native client (mpv playback, so hardware decoding and
+  # direct play instead of server transcodes) in its 10-foot TV layout. The
+  # server is vm-komodo's Jellyfin at http://home/jellyfin over the tailnet;
+  # pick it once on first launch. Steam Input template: "Web Browser" (set once
+  # in Steam, like YouTube).
+  programs.steam.config.nonSteamApps."Jellyfin" = {
+    target = pkgs.jellyfin-desktop;
+    args = [
+      "--tv"
+      "--fullscreen"
+    ];
   };
   # Xbox Cloud Gaming (Game Pass streaming) and Xbox home-console streaming
   # via Greenlight, an open-source controller-friendly client. Unofficial: a
