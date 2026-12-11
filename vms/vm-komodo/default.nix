@@ -49,6 +49,19 @@ in
     }
   ];
 
+  # strix's SD card (machines/strix/modules/sdcard.nix) at /srv/sd; RomM and
+  # ROMarr mount its roms folder. mkDefault on purpose: the guest baseline's
+  # /srv/host-share and ft.vmSecrets' shares are mkDefault too, so this merges
+  # with them instead of replacing them.
+  microvm.shares = lib.mkDefault [
+    {
+      source = "/mnt/sd";
+      mountPoint = "/srv/sd";
+      tag = "sd";
+      proto = "virtiofs";
+    }
+  ];
+
   # Root login into the guest for docker-vm access (was ft.dockervm.sshAuthorizedKeys).
   # Key-only: disable both password and keyboard-interactive (PAM) auth so root
   # can only log in with the authorized key below.
