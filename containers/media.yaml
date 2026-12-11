@@ -221,9 +221,10 @@ services:
     ports:
       - "8090:8080"
     volumes:
-      # Library root; ROMs go in games/roms/<platform>/ (RomM's default
-      # layout), which is exactly what ROMarr's /roms points at below.
-      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/games:/romm/library
+      # ROMs live on strix's SD card (/roms on the card, shared into the VM at
+      # /srv/sd/games): <platform>/ folders under it, RomM's default layout.
+      # ROMarr's /roms below is the same folder.
+      - ${ROMS_ROOT:-/srv/sd/games/roms}:/romm/library/roms
       - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/romm/resources:/romm/resources
       - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/romm/assets:/romm/assets
       - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/romm/config:/romm/config
@@ -251,7 +252,7 @@ services:
       - "6868:6868"
     volumes:
       - ${MEDIA_ROOT:-/srv/host-share/containers/media}/config/romarr:/config
-      - ${MEDIA_ROOT:-/srv/host-share/containers/media}/games/roms:/roms
+      - ${ROMS_ROOT:-/srv/sd/games/roms}:/roms
       # Same container path as qBittorrent's, so completed-download paths match.
       - ${MEDIA_ROOT:-/srv/host-share/containers/media}/downloads:/downloads
     environment:
