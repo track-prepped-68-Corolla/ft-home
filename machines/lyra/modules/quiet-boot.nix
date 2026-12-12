@@ -10,7 +10,6 @@ _: {
 
   boot.plymouth.enable = true;
   boot.consoleLogLevel = 3;
-  boot.initrd.verbose = false;
   boot.kernelParams = [
     "quiet"
     "splash"
