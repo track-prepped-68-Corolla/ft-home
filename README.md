@@ -1,6 +1,6 @@
 # ft-home
 
-Personal NixOS + Home Manager configuration, built on the [fast-track-nix](https://github.com/track-prepped-68-corolla/fast-track-nix) framework.
+Personal NixOS ++ Home Manager configuration, built on the [fast-track-nix](https://github.com/track-prepped-68-corolla/fast-track-nix) framework.
 
 ## What this is
 
