@@ -1,5 +1,5 @@
 # =============================================================================
-# nixos-config — Consumer Flake
+# ft-home — Consumer Flake
 # =============================================================================
 #
 # This flake is intentionally minimal. All output generation is delegated to
@@ -15,6 +15,9 @@
 # To add a new user:           create users/<username>/default.nix
 # To add a consumer module:    drop a .nix file under modules/nixos/ or modules/home/
 # To pull framework updates:   nix flake update ft-home
+#
+# VM smoke tests now live in the ft-testing repo:
+#   https://github.com/track-prepped-68-Corolla/ft-testing
 #
 # Do NOT run `nix flake update nixpkgs` — nixpkgs follows ft-home's pin
 # and has no standalone input node in this flake.
@@ -35,15 +38,19 @@
     # nixpkgs — pinning it would bust the upstream binary cache for
     # llama.cpp, whisper.cpp, and stable-diffusion.cpp.
     nix-amd-ai.url = "github:noamsto/nix-amd-ai";
+
+    # AI coding agent packages (Claude Code, among ~150 others). Intentionally
+    # does not follow nixpkgs — llm-agents.nix is only built/tested against
+    # its own pinned nixpkgs-unstable, and following would bust the Numtide
+    # binary cache.
+    llm-agents.url = "github:numtide/llm-agents.nix";
+
+    # SteamOS-style gamescope session (Big Picture) for lyra's media-PC setup.
+    nixos-jovian = {
+      url = "github:Jovian-Experiments/Jovian-NixOS";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs =
-    inputs@{ ft-home, nixpkgs, ... }:
-    nixpkgs.lib.recursiveUpdate (ft-home.lib.mkFlake inputs) {
-      # VM smoke tests — exposed as packages so they stay out of nix flake check.
-      # Run manually via the vm-tests workflow or:
-      #   nix build -L --option system-features "nixos-test kvm benchmark big-parallel" \
-      #     .#vm-core-boot .#vm-tailscale-load
-      packages.x86_64-linux = import ./tests/vm { inherit inputs nixpkgs; };
-    };
+  outputs = inputs@{ ft-home, ... }: ft-home.lib.mkFlake inputs;
 }

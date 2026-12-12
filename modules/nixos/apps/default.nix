@@ -50,6 +50,7 @@ in
       micro
 
       brave
+      chromium
     ];
 
     services.tailscale.enable = true;

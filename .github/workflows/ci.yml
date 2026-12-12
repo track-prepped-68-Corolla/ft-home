@@ -18,15 +18,15 @@ jobs:
       pull-requests: write
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.head_ref || github.ref_name }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: DeterminateSystems/nix-installer-action@v22
+      - uses: DeterminateSystems/nix-installer-action@v23
 
-      - uses: DeterminateSystems/magic-nix-cache-action@v14
+      - uses: DeterminateSystems/magic-nix-cache-action@v15
 
       # Update ft-home to the latest testing commit so the formatter and
       # statix fixes are available. Followers (nixpkgs, home-manager,
@@ -48,6 +48,25 @@ jobs:
             git commit -am "style: auto-format"
           fi
 
+      # Push the flake.lock update and/or auto-format commit (if either step
+      # produced one) back to the branch that triggered this run. Without
+      # this, the lock advance only ever lives in the ephemeral runner and
+      # the repo's committed flake.lock never catches up. A no-op `git push`
+      # exits 0, so this is safe to run even when nothing changed.
+      - name: Push CI auto-fixes
+        shell: bash
+        run: git push origin HEAD:"${{ github.head_ref || github.ref_name }}"
+
+      # var/local/repoPath is gitignored — runner-only state real machines
+      # write via bootstrap. Force-add it here, after the auto-format commit
+      # and push above, so the runner's workspace path is visible to the
+      # pure-eval steps below without ever being committed/pushed upstream.
+      - name: Inject repoPath for Nix evaluation
+        run: |
+          mkdir -p var/local
+          printf '%s' "$GITHUB_WORKSPACE" > var/local/repoPath
+          git add -f var/local/repoPath
+
       # Runs checks.<system>.{format,lint} defined by the framework.
       - name: nix flake check
         shell: bash
@@ -61,6 +80,33 @@ jobs:
           nix eval --json '.#nixosConfigurations' \
             --apply 'builtins.mapAttrs (_: m: m.config.system.build.toplevel.drvPath)' \
             2>&1 | tee /tmp/ci-eval.log; exit ${PIPESTATUS[0]}
+
+      # ISO image machines (machines/<name>/var/format) are emitted as
+      # packages.<system>.<name>, not nixosConfigurations, so the step above
+      # skips them, and `nix flake check` only checks that a package is a
+      # derivation without evaluating its drvPath — an ISO whose config fails
+      # an assertion still passes it. Force each image's drvPath, which
+      # evaluates the full system (assertions included) without building it.
+      - name: Evaluate ISO images
+        shell: bash
+        run: |
+          set -o pipefail
+          {
+            status=0
+            for marker in machines/*/var/format; do
+              [ -e "$marker" ] || continue
+              name=$(basename "$(dirname "$(dirname "$marker")")")
+              facts="machines/$name/var/facter.json"
+              system=x86_64-linux
+              if [ -f "$facts" ]; then
+                system=$(jq -r '.system // "x86_64-linux"' "$facts")
+              fi
+              echo "packages.$system.$name"
+              nix eval --raw ".#packages.$system.$name.drvPath" || status=1
+              echo
+            done
+            exit $status
+          } 2>&1 | tee /tmp/ci-iso-eval.log
 
       - name: Secret scan
         uses: trufflesecurity/trufflehog@main
@@ -99,6 +145,7 @@ jobs:
               'Auto-format (treefmt)': '/tmp/ci-fmt.log',
               'nix flake check': '/tmp/ci-check.log',
               'Evaluate NixOS configurations': '/tmp/ci-eval.log',
+              'Evaluate ISO images': '/tmp/ci-iso-eval.log',
             };
 
             const MAX_LOG_CHARS = 6000;

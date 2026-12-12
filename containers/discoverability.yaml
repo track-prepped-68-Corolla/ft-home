@@ -1,35 +1,58 @@
-version: '3.8'
-
-networks:
-  homelab-network:
-    name: homelab-network
-    driver: bridge
-
+# Front door for vm-komodo, which joins the tailnet as `home` (vms/vm-komodo), and
+# Caddy serves every web UI as a path on that one host:
+#   http://home/                 → Homarr dashboard
+#   http://home/<app>/           → see containers/config/caddy/Caddyfile
+#
+# Caddy runs on the VM's host network so it can reach every stack's
+# 127.0.0.1-published port without joining each stack's Docker network.
 services:
   caddy:
     image: caddy:latest
     container_name: caddy
     restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
+    network_mode: host
+    # --watch reloads on Caddyfile changes, so a pulled route change takes
+    # effect without recreating the container.
+    command: caddy run --config /etc/caddy/Caddyfile --adapter caddyfile --watch
     volumes:
-      - ./caddy/Caddyfile:/etc/caddy/Caddyfile
-      - ./caddy/data:/data
-      - ./caddy/config:/config
-    networks:
-      - homelab-network
+      # Config comes straight from the repo; state lives on the persistent
+      # host share (the microVM's root filesystem is wiped on restart).
+      # The directory is mounted, not the file: git replaces the Caddyfile
+      # on pull, and a single-file bind mount would keep the old copy.
+      - ./config/caddy:/etc/caddy:ro
+      - ${DISCOVERABILITY_ROOT:-/srv/host-share/containers/discoverability}/caddy/data:/data
+      - ${DISCOVERABILITY_ROOT:-/srv/host-share/containers/discoverability}/caddy/config:/config
 
   homarr:
     image: ghcr.io/homarr-labs/homarr:latest
     container_name: homarr
     restart: unless-stopped
-    # Ports are commented out because Caddy handles the public access via port 80/443
-    # ports:
-    #   - "7575:7575" 
-    volumes:
-      - ./homarr/configs:/app/data/configs
-      - ./homarr/icons:/app/public/icons
-      - ./homarr/data:/data
+    # Own bridge, NOT the host network: Homarr 1.x runs its app on internal
+    # ports 3000/3001 behind nginx on 7575, which would collide with Grafana
+    # (3000) and AnythingLLM (3001) on the VM's host network.
     networks:
-      - homelab-network
+      - homarr
+    ports:
+      - "127.0.0.1:7575:7575"   # proxied by Caddy at /
+    # Status dots are pinged from inside this container: reach the VM via
+    # host.docker.internal — Caddy paths on :80, Home Assistant on :8123
+    # (vms/vm-komodo opens exactly those two ports to the homarr0 bridge).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ${DISCOVERABILITY_ROOT:-/srv/host-share/containers/discoverability}/homarr:/appdata
+      # Homarr's Docker integration (container list + start/stop/restart).
+      # Note: the socket is root-equivalent on this VM — `:ro` only stops the
+      # socket file being replaced, not API writes through it.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      # Homarr 1.x refuses to start without a 64-hex-char encryption key.
+      - SECRET_ENCRYPTION_KEY=${HOMARR_SECRET_ENCRYPTION_KEY}
+
+networks:
+  homarr:
+    name: homarr
+    driver: bridge
+    driver_opts:
+      # Fixed interface name so the guest firewall can open ports to it.
+      com.docker.network.bridge.name: homarr0

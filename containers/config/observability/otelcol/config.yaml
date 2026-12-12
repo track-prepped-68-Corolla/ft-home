@@ -1,0 +1,47 @@
+# Mounted read-only from the repo by containers/observability.yaml.
+#
+# Pipeline: apps → otelcol → Tempo (traces) / Loki (logs) / Prometheus (metrics)
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 5s
+
+exporters:
+  # Traces → Tempo (OTLP gRPC, internal network)
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+
+  # Logs → Loki's native OTLP endpoint. The dedicated `loki` exporter was
+  # removed from otel-collector-contrib; Loki 3.x (tsdb/v13 schema, so
+  # structured metadata is on by default) ingests OTLP directly.
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+
+  # Metrics → Prometheus scrape endpoint (scraped by Prometheus on :8889)
+  prometheus:
+    endpoint: 0.0.0.0:8889
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp/tempo]
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [prometheus]
+    logs:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/loki]
