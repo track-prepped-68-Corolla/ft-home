@@ -91,6 +91,11 @@ in
   # controller back on and the dongle sends a USB remote-wakeup. Also needs USB
   # wake from S3 allowed in the BIOS.
   ft.gaming.controllerWake.enable = true;
+  # Lossless Scaling frame generation (lsfg-vk Vulkan layer + lsfg-vk-ui).
+  # Needs Lossless Scaling owned and installed in media's Steam library (force
+  # a Proton tool on it so Steam downloads it); configure profiles with
+  # lsfg-vk-ui from Desktop Mode.
+  ft.gaming.losslessScaling.enable = true;
   # Steam Frame standalone shell — PC host (WiVRn server). lyra has no joe
   # user; headset input goes to media, the autologin TV-session user.
   ft.frameShell = {
