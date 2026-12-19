@@ -235,7 +235,15 @@ in
   # Loader + a Catppuccin theme) are installed from Decky's own store into
   # /var/lib/decky-loader. Decky also needs Steam's CEF remote debugging,
   # enabled for media in users/media (.cef-enable-remote-debugging).
-  jovian.decky-loader.enable = true;
+  jovian.decky-loader = {
+    enable = true;
+    # Run plugins as the Steam user (as SteamOS does with `deck`), not Jovian's
+    # default isolated `decky` system user. Plugins resolve ~ to this user's
+    # home: as `decky` (home /var/lib/decky-loader) Decky LSFG-VK couldn't see
+    # media's Steam library to find Lossless Scaling, and installed its `~/lsfg`
+    # launcher where media's games can't reach it.
+    user = "media";
+  };
 
   # Keep Gaming Mode's colors stable when the cursor auto-hides. gamescope
   # composites on the GPU (applying its color pipeline in a shader) only while
