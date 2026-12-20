@@ -69,7 +69,7 @@ let
 
   # Gate for the GitOps auto-apply (bring-up step 4): needs komodoReady plus
   # komodo/lyra_api_env in komodo.yaml, which only exists once Komodo runs.
-  autoApplyReady = false;
+  autoApplyReady = true;
 in
 {
   # --- USB media drive ---
