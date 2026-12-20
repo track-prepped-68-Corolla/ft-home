@@ -8,19 +8,21 @@
 # For now the repository is a local folder on strix. That protects against
 # mistakes and corruption but not against losing the machine. Point
 # `repository` somewhere off-box later (sftp:, s3:, rclone:) without touching
-# anything else.
+# anything else; lyra (machines/lyra/modules/backup.nix) uses the same
+# password, so both hosts can share one repository then — restic keeps and
+# prunes each host's snapshots separately.
 #
 # Restore: sudo restic-ft snapshots
 #          sudo restic-ft restore latest --target /tmp/restore --include <path>
 #
-# The password comes from restic/password in var/secrets/secrets.yaml. Keep a
-# copy of it outside strix: without it every snapshot is unreadable.
+# The password is restic/password in var/secrets/backup.yaml. Keep a copy of
+# it outside these machines: without it every snapshot is unreadable.
 { config, ... }:
 let
   share = "/var/lib/microvm/vm-komodo/share/containers";
 in
 {
-  sops.secrets."restic/password" = { };
+  sops.secrets."restic/password".sopsFile = "${config.ft.repoPath}/var/secrets/backup.yaml";
 
   ft.backup = {
     enable = true;
