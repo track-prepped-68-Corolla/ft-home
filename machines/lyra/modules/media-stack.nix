@@ -62,7 +62,7 @@ let
   # Gate for everything that needs lyra on komodo.yaml (bring-up step 2).
   # Komodo stays off until then, rather than starting on the tailnet with the
   # store-baked admin/admin defaults.
-  komodoReady = false;
+  komodoReady = true;
 
   # Gate for the GitOps auto-apply (bring-up step 4): needs komodoReady plus
   # komodo/lyra_api_env in komodo.yaml, which only exists once Komodo runs.
