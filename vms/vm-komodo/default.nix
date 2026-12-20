@@ -111,14 +111,7 @@ in
   # Guest sops plumbing: mounts the host-shared /var/secrets and decrypts
   # komodo.yaml with the guest's persistent PQ age identity. Declares no secrets by
   # itself — they come from ft.komodo.secrets.* (runbook section B).
-  ft.vmSecrets = {
-    enable = true;
-    # Shared with lyra's Komodo, so it lives under var/secrets/shared/.
-    # var/secrets/komodo.yaml is a transitional symlink to it, so a guest
-    # still running the old path keeps decrypting until it is rebuilt
-    # (`sudo microvm -Ru vm-komodo` on strix); delete the symlink after that.
-    sopsFile = "shared/komodo.yaml";
-  };
+  ft.vmSecrets.enable = true;
 
   ft.komodo = {
     enable = true;

@@ -6,7 +6,7 @@
 #   ./vm-komodo-runbook.sh resize      # grow docker.img to 60 GiB (stops/starts the VM)
 #   ./vm-komodo-runbook.sh tailscale   # one-time manual tailnet join of the guest
 #   ./vm-komodo-runbook.sh recipient   # guest PQ age recipient -> .sops.yaml
-#   ./vm-komodo-runbook.sh secrets     # write + encrypt var/secrets/shared/komodo.yaml
+#   ./vm-komodo-runbook.sh secrets     # write + encrypt var/secrets/komodo.yaml
 #   ./vm-komodo-runbook.sh verify      # check secrets keys, Komodo and Caddy
 #   ./vm-komodo-runbook.sh komodo-env  # Komodo's own creds into komodo.yaml (ft.komodo.sopsEnv)
 #
@@ -71,7 +71,7 @@ cmd_recipient() {
   awk -v r="$rcpt" '
     /^keys:/           { print; print "  - &komodo_guest " r "   # vm-komodo guest PQ age key"; next }
     /^creation_rules:/ { print
-                         print "  - path_regex: shared/komodo\\.yaml$"
+                         print "  - path_regex: komodo\\.yaml$"
                          print "    key_groups:"
                          print "      - age: [*komodo_guest, *strix]"
                          next }
@@ -83,7 +83,7 @@ cmd_recipient() {
 cmd_secrets() {
   need sops sops
   need openssl openssl
-  local out=$SECRETS_DIR/shared/komodo.yaml
+  local out=$SECRETS_DIR/komodo.yaml
   [ -e "$out" ] && die "$out exists — edit it with: sops $out"
   grep -q '&komodo_guest' "$SOPS_CFG" || die "run '$0 recipient' first"
 
@@ -112,7 +112,7 @@ tailscale:
     authkey: "$ts"
 EOF
   # sops picks its config from the cwd upward, and the rule by filename.
-  (cd "$SECRETS_DIR" && mkdir -p shared && sops --encrypt --filename-override shared/komodo.yaml "$plain" > shared/komodo.yaml)
+  (cd "$SECRETS_DIR" && sops --encrypt --filename-override komodo.yaml "$plain" > komodo.yaml)
   say "Wrote $out (encrypted to the guest + strix)."
   say "Grafana login: admin / $grafana   (save it in KeePassXC)"
 }
@@ -120,7 +120,7 @@ EOF
 cmd_verify() {
   local SSH=(ssh -o ConnectTimeout=10 "root@$GUEST")
   say "komodo.yaml top-level keys:"
-  grep -oE '^[a-z_]+:|^    [a-z_]+:' "$SECRETS_DIR/shared/komodo.yaml" || echo "  (missing)"
+  grep -oE '^[a-z_]+:|^    [a-z_]+:' "$SECRETS_DIR/komodo.yaml" || echo "  (missing)"
   say "Komodo Core:"
   curl -fsS --max-time 10 -o /dev/null -w '  HTTP %{http_code}\n' "http://$GUEST:9120" || echo "  unreachable"
   say "Caddy via tailnet (http://$TAILNET_NAME/):"
@@ -144,7 +144,7 @@ cmd_komodo_env() {
   need sops sops
   need openssl openssl
   need jq jq
-  local f=$SECRETS_DIR/shared/komodo.yaml
+  local f=$SECRETS_DIR/komodo.yaml
   [ -f "$f" ] || die "$f missing — run '$0 secrets' first"
 
   # The DB password must be what Postgres was initialised with, or Core and

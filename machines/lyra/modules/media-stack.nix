@@ -23,16 +23,16 @@
 #      then, once this config is deployed and the drive is mounted:
 #        sudo install -d -o podman -g podman \
 #          /mnt/media/data/{downloads,media/tv,media/movies,roms}
-#   2. Let lyra read strix's Komodo secrets (var/secrets/shared/komodo.yaml — the
+#   2. Let lyra read strix's Komodo secrets (var/secrets/komodo.yaml — the
 #      same Komodo credentials and Periphery [secrets] vm-komodo uses):
 #      a. On lyra: `sudo cat /var/lib/sops-nix/key.pub` prints its
 #         post-quantum age1pq1… recipient (ft.sops.usePQ). Add it to
 #         var/secrets/.sops.yaml as `&lyra_pq` and to the komodo\.yaml
 #         creation_rule (not the classical &lyra — see the hard rules).
 #      b. On strix (it can decrypt komodo.yaml):
-#           sops updatekeys var/secrets/shared/komodo.yaml
+#           sops updatekeys var/secrets/komodo.yaml
 #      c. Add lyra's own VPN key next to strix's in komodo/periphery_secrets
-#         (`sops var/secrets/shared/komodo.yaml`):
+#         (`sops var/secrets/komodo.yaml`):
 #           LYRA_WIREGUARD_PRIVATE_KEY = "<a ProtonVPN WireGuard key for lyra>"
 #         A separate key is strongly recommended: two hosts on one key fight
 #         over the same peer whenever gluetun lands both on one server, and
@@ -42,7 +42,7 @@
 #      http://lyra:9120 with real credentials — never the store defaults.
 #   4. Auto-reconcile Komodo with containers/lyra/ on every switch: in
 #      Komodo (http://lyra:9120) → Settings → API Keys, create a key, add it
-#      to var/secrets/shared/komodo.yaml (lyra's own key — strix's api_env is for
+#      to var/secrets/komodo.yaml (lyra's own key — strix's api_env is for
 #      vm-komodo's instance and doesn't exist on lyra's):
 #        komodo:
 #            lyra_api_env: |
@@ -61,7 +61,7 @@ let
   mediaMount = "/mnt/media";
   configRoot = "${cCfg.dataDir}/media";
   # strix's vm-komodo secrets, shared with lyra (bring-up step 2).
-  komodoSecrets = "${config.ft.repoPath}/var/secrets/shared/komodo.yaml";
+  komodoSecrets = "${config.ft.repoPath}/var/secrets/komodo.yaml";
 
   # Gate for everything that needs lyra on komodo.yaml (bring-up step 2).
   # Komodo stays off until then, rather than starting on the tailnet with the

@@ -110,7 +110,7 @@
   #        recipient, on the sshkeys volume.
   #     b. Add the guest recipient to var/secrets/.sops.yaml as a creation_rule
   #        for komodo.yaml:   ssh root@<guest-ip> cat /var/lib/ssh/age-pq.pub
-  #     c. Create var/secrets/shared/komodo.yaml with the komodo/periphery_secrets key
+  #     c. Create var/secrets/komodo.yaml with the komodo/periphery_secrets key
   #        (a [secrets] TOML). The sops tree is already shared into the VM
   #        (shareSecrets on the vm-komodo instance above).
   #
