@@ -3,8 +3,9 @@
 # =============================================================================
 #
 # Deployed by lyra's Komodo (ft.komodo on lyra, rootless podman), NOT strix's:
-# `ft komodo-sync` only reads top-level files of the directory it is pointed
-# at, so strix's containers/komodo-sync.toml never sees containers/lyra/.
+# `ft komodo-sync lyra` generates containers/lyra/komodo-sync.toml; plain
+# `ft komodo-sync` only reads containers/' top-level files, so strix's
+# containers/komodo-sync.toml never sees containers/lyra/.
 #
 # Differences from strix's containers/media.yaml, all for lyra's constraints
 # (a TV/gaming box first, a media server second):

@@ -50,7 +50,7 @@
 #                KOMODO_API_SECRET=S-...
 #      then flip autoApplyReady below to true and deploy. The sync manifest
 #      (containers/lyra/komodo-sync.toml) is regenerated with
-#        FT_KOMODO_DIR=containers/lyra ft komodo-sync
+#        ft komodo-sync lyra
 #      after adding or removing a compose file in containers/lyra/.
 # =============================================================================
 { config, lib, ... }:
