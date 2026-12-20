@@ -50,6 +50,16 @@ services:
       # → Web UI → "Bypass authentication for clients on localhost" ticked.
       - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -O- --retry-connrefused --post-data "json={\"listen_port\":{{PORTS}}}" http://127.0.0.1:8086/api/v2/app/setPreferences 2>&1'
       - TZ=${TZ:-UTC}
+    # The image's own HEALTHCHECK, spelled out: podman's Docker-compatible API
+    # doesn't surface an image-level healthcheck, so without this compose
+    # fails qbittorrent/sabnzbd's `service_healthy` dependency with
+    # "container gluetun has no healthcheck configured".
+    healthcheck:
+      test: ["CMD", "/gluetun-entrypoint", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
 
   qbittorrent:
     image: lscr.io/linuxserver/qbittorrent:latest
