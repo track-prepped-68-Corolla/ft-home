@@ -94,8 +94,9 @@ in
     compose.enable = true;
   };
 
-  # Jellyfin VAAPI: the service account needs the render node; the stack's
-  # `group_add: [keep-groups]` carries these groups into the container.
+  # Host-side render/video access for the service account. Jellyfin itself
+  # doesn't rely on these (they don't carry into a rootless container over
+  # the Docker API); it reaches /dev/dri/renderD128 through its 0666 mode.
   users.users.${cCfg.user}.extraGroups = [
     "render"
     "video"
