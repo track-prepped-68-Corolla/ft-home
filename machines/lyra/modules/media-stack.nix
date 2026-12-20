@@ -22,7 +22,7 @@
 #        sudo mkfs.ext4 -L lyra-media /dev/sdX
 #      then, once this config is deployed and the drive is mounted:
 #        sudo install -d -o podman -g podman \
-#          /mnt/media/data/{downloads,media/tv,media/movies,media/youtube,roms}
+#          /mnt/media/data/{downloads,media/tv,media/movies,media/youtube,media/youtube/MeTube,roms}
 #   2. Let lyra read strix's Komodo secrets (var/secrets/komodo.yaml — the
 #      same Komodo credentials and Periphery [secrets] vm-komodo uses):
 #      a. On lyra: `sudo cat /var/lib/sops-nix/key.pub` prints its
@@ -149,6 +149,7 @@ in
     "prowlarr"
     "seerr"
     "pinchflat"
+    "metube"
     "romm"
     "romm/db"
     "romm/resources"

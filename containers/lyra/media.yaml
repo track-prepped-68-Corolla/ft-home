@@ -212,6 +212,28 @@ services:
     environment:
       - TZ=${TZ:-UTC}
 
+  # --- one-off downloads: MeTube (web UI for yt-dlp) -------------------------
+  # Paste a link (YouTube or any site yt-dlp supports) and it downloads into
+  # media/youtube/MeTube, which shows up in the same Jellyfin library as
+  # Pinchflat's channels. Web UI: http://lyra:8081. Queue/history live on the
+  # NVMe (STATE_DIR), partial files next to the finished ones on the USB drive.
+  metube:
+    image: ghcr.io/alexta69/metube:latest
+    container_name: metube
+    restart: unless-stopped
+    networks:
+      - media-net
+    ports:
+      - "8081:8081"
+    volumes:
+      - ${CONFIG_ROOT}/metube:/state
+      - ${DATA_ROOT}/media/youtube/MeTube:/downloads
+    environment:
+      - PUID=${PUID:-0}
+      - PGID=${PGID:-0}
+      - TZ=${TZ:-UTC}
+      - STATE_DIR=/state
+
   # --- games: RomM (library + player) and ROMarr (finds/grabs ROMs) ---------
   romm-db:
     image: mariadb:latest
