@@ -31,13 +31,9 @@
 #         creation_rule (not the classical &lyra — see the hard rules).
 #      b. On strix (it can decrypt komodo.yaml):
 #           sops updatekeys var/secrets/komodo.yaml
-#      c. Add lyra's own VPN key next to strix's in komodo/periphery_secrets
-#         (`sops var/secrets/komodo.yaml`):
-#           LYRA_WIREGUARD_PRIVATE_KEY = "<a ProtonVPN WireGuard key for lyra>"
-#         A separate key is strongly recommended: two hosts on one key fight
-#         over the same peer whenever gluetun lands both on one server, and
-#         both tunnels drop. Pasting strix's key works only until that
-#         happens.
+#      lyra's stack reuses strix's [secrets] as-is, WIREGUARD_PRIVATE_KEY
+#      included (one ProtonVPN key, two hosts; restart gluetun on one if both
+#      ever land on the same server).
 #   3. Flip komodoReady below to true and deploy. Komodo comes up on
 #      http://lyra:9120 with real credentials — never the store defaults.
 #   4. Auto-reconcile Komodo with containers/lyra/ on every switch: in
@@ -66,7 +62,7 @@ let
   # Gate for everything that needs lyra on komodo.yaml (bring-up step 2).
   # Komodo stays off until then, rather than starting on the tailnet with the
   # store-baked admin/admin defaults.
-  komodoReady = false;
+  komodoReady = true;
 
   # Gate for the GitOps auto-apply (bring-up step 4): needs komodoReady plus
   # komodo/lyra_api_env in komodo.yaml, which only exists once Komodo runs.
