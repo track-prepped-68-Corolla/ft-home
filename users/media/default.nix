@@ -53,8 +53,9 @@ in
   '';
 
   # --- WEBAPPS ---
-  # Jellyfin isn't a webapp: it has a native client (the "Jellyfin" non-Steam
-  # shortcut below).
+  # Jellyfin has a native client (the "Jellyfin" non-Steam shortcut below);
+  # jellyfin-web is the browser version, where plugins that extend the web UI
+  # (Jellyfin Enhanced's Seerr search) work.
   ft.webapps = {
     enable = true;
     apps.youtube = {
@@ -76,6 +77,30 @@ in
         "--start-fullscreen"
         "--user-agent=Mozilla/5.0 (PS4; Leanback Shell) Gecko/20100101 Firefox/65.0 LeanbackShell/01.00.01.75 Sony PS4/ (PS4, , no, CH)"
       ];
+    };
+    apps.jellyfin-web = {
+      name = "Jellyfin (Web)";
+      url = "http://localhost:8096";
+      browser = "brave-origin";
+      categories = [
+        "AudioVideo"
+        "Video"
+      ];
+      extraArgs = [ "--start-fullscreen" ];
+    };
+    # Seerr (lyra's media stack): browse and request shows/movies, which it
+    # hands to Sonarr/Radarr. Jellyfin Enhanced's Seerr search works in the
+    # browser but not in the Jellyfin desktop client, so it gets its own
+    # shortcut below.
+    apps.seerr = {
+      name = "Seerr";
+      url = "http://localhost:5055";
+      browser = "brave-origin";
+      categories = [
+        "AudioVideo"
+        "Video"
+      ];
+      extraArgs = [ "--start-fullscreen" ];
     };
   };
 
@@ -110,6 +135,18 @@ in
       "--tv"
       "--fullscreen"
     ];
+  };
+  # Jellyfin in the browser: Jellyfin Enhanced's Seerr search (request from
+  # Jellyfin's own search) works here, unlike in the desktop client. Playback
+  # is the browser's, so more formats get transcoded than in the native app.
+  programs.steam.config.nonSteamApps."Jellyfin (Web)" = {
+    target = "${config.home.profileDirectory}/bin/ft-webapp-jellyfin-web";
+  };
+  # Seerr: request shows/movies for Sonarr/Radarr from the couch.
+  # Steam Input template: "Web Browser" (set once in Steam, like YouTube).
+  programs.steam.config.nonSteamApps."Seerr" = {
+    # ft-webapp-seerr is installed by ft.webapps above.
+    target = "${config.home.profileDirectory}/bin/ft-webapp-seerr";
   };
   # Xbox Cloud Gaming (Game Pass streaming) and Xbox home-console streaming
   # via Greenlight, an open-source controller-friendly client. Unofficial: a
