@@ -110,6 +110,16 @@ in
       "--tv"
       "--fullscreen"
     ];
+    # Steam's Legacy Runtime (the default for a native shortcut) prepends its
+    # own old libraries to LD_LIBRARY_PATH, which outrank the Nix store's
+    # RUNPATHs: libmpv / QtWebEngine then load the runtime's libcurl and
+    # libnss3 and abort (`CURL_OPENSSL_4` / `NSS_3.30` not found). Unset it, and
+    # the overlay preload (32/64-bit noise, no use to a TV client), so Jellyfin
+    # runs against its own closure.
+    env = {
+      LD_LIBRARY_PATH = null;
+      LD_PRELOAD = null;
+    };
   };
   # Xbox Cloud Gaming (Game Pass streaming) and Xbox home-console streaming
   # via Greenlight, an open-source controller-friendly client. Unofficial: a
