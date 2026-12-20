@@ -54,7 +54,7 @@ in
 {
   options.ft.pengvin = {
     enable = lib.mkEnableOption "PengVIn" // {
-      description = "Installs PengVIn (built from its Radicle repo via the pengvin flake input) with menu entries and its controller udev rules. Run `pengvin gui` (or the PengVIn Launcher entry), point it at the Steam game folder, and let `pengvin setup` build the patched RADV into your home directory. Updates come from `nix flake update pengvin`, not the launcher's Radicle updater.";
+      description = "Installs PengVIn (built from its Radicle repo via the pengvin flake input) with menu entries and its controller udev rules. Run `pengvin gui` (or the PengVIn Launcher entry), point it at a dump of the Xbox Series title (`game = ...` in its config; the Steam PC release is not what it runs), and let `pengvin setup` build the patched RADV into your home directory. Updates come from `nix flake update pengvin`, not the launcher's Radicle updater.";
     };
   };
 
