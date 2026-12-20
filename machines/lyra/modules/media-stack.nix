@@ -56,8 +56,11 @@ let
 
   mediaMount = "/mnt/media";
   configRoot = "${cCfg.dataDir}/media";
-  # strix's vm-komodo secrets, shared with lyra (bring-up step 2).
-  komodoSecrets = "${config.ft.repoPath}/var/secrets/komodo.yaml";
+  # strix's vm-komodo secrets, shared with lyra (bring-up step 2). Read from
+  # the flake's own (encrypted) copy, so each deploy carries the matching file;
+  # a ft.repoPath string would read whatever the on-disk checkout holds, which
+  # comin never updates.
+  komodoSecrets = ../../../var/secrets/komodo.yaml;
 
   # Gate for everything that needs lyra on komodo.yaml (bring-up step 2).
   # Komodo stays off until then, rather than starting on the tailnet with the
