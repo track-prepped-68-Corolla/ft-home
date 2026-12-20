@@ -77,6 +77,20 @@ in
         "--user-agent=Mozilla/5.0 (PS4; Leanback Shell) Gecko/20100101 Firefox/65.0 LeanbackShell/01.00.01.75 Sony PS4/ (PS4, , no, CH)"
       ];
     };
+    # Seerr (lyra's media stack): browse and request shows/movies, which it
+    # hands to Sonarr/Radarr. Jellyfin Enhanced's Seerr search works in the
+    # browser but not in the Jellyfin desktop client, so it gets its own
+    # shortcut below.
+    apps.seerr = {
+      name = "Seerr";
+      url = "http://localhost:5055";
+      browser = "brave-origin";
+      categories = [
+        "AudioVideo"
+        "Video"
+      ];
+      extraArgs = [ "--start-fullscreen" ];
+    };
   };
 
   # --- STEAM LIBRARY: NON-STEAM SHORTCUTS ---
@@ -110,6 +124,12 @@ in
       "--tv"
       "--fullscreen"
     ];
+  };
+  # Seerr: request shows/movies for Sonarr/Radarr from the couch.
+  # Steam Input template: "Web Browser" (set once in Steam, like YouTube).
+  programs.steam.config.nonSteamApps."Seerr" = {
+    # ft-webapp-seerr is installed by ft.webapps above.
+    target = "${config.home.profileDirectory}/bin/ft-webapp-seerr";
   };
   # Xbox Cloud Gaming (Game Pass streaming) and Xbox home-console streaming
   # via Greenlight, an open-source controller-friendly client. Unofficial: a
