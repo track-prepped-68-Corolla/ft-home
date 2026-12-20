@@ -1,0 +1,240 @@
+# =============================================================================
+# media (lyra) — lean copy of containers/media.yaml for lyra's own Komodo
+# =============================================================================
+#
+# Deployed by lyra's Komodo (ft.komodo on lyra, rootless podman), NOT strix's:
+# `ft komodo-sync lyra` generates containers/lyra/komodo-sync.toml; plain
+# `ft komodo-sync` only reads containers/' top-level files, so strix's
+# containers/komodo-sync.toml never sees containers/lyra/.
+#
+# Differences from strix's containers/media.yaml, all for lyra's constraints
+# (a TV/gaming box first, a media server second):
+#   * dropped aria2 + AriaNg (duplicate qBittorrent) and the Caddy URL bases
+#     (no Caddy on lyra — every UI is a plain port on the tailnet)
+#   * one /data mount per service (downloads + media + roms on the same USB
+#     filesystem), so *arr imports are hardlinks/atomic moves instead of copies
+#     on a slow USB HDD
+#   * app config/databases on the NVMe (CONFIG_ROOT), bulk data on the USB
+#     drive (DATA_ROOT)
+#   * Jellyfin gets the 680M iGPU (/dev/dri) for VAAPI transcoding
+#   * rootless podman: PUID/PGID=0 inside the container is the host's podman
+#     service account, so every file on disk is owned by one host user
+#   * ports published on every interface, but lyra's NixOS firewall only opens
+#     them on tailscale0 (rootless podman ports are ordinary host sockets, so —
+#     unlike rootful Docker — the host firewall does apply to them)
+# =============================================================================
+services:
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    networks:
+      - media-net
+    ports:
+      - "8086:8086"   # qbittorrent web UI (WEBUI_PORT; 8080 is sabnzbd's)
+      - "8085:8080"   # sabnzbd web UI
+      # BT listen port comes from VPN port forwarding, not a host binding
+    environment:
+      - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER}
+      - VPN_TYPE=${VPN_TYPE:-wireguard}
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
+      - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
+      - SERVER_COUNTRIES=${VPN_SERVER_COUNTRIES:-}
+      - VPN_PORT_FORWARDING=${VPN_PORT_FORWARDING:-off}
+      - PORT_FORWARD_ONLY=${VPN_PORT_FORWARDING:-off}
+      # Pushes the forwarded port into qBittorrent. Needs qBittorrent → Options
+      # → Web UI → "Bypass authentication for clients on localhost" ticked.
+      - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -O- --retry-connrefused --post-data "json={\"listen_port\":{{PORTS}}}" http://127.0.0.1:8086/api/v2/app/setPreferences 2>&1'
+      - TZ=${TZ:-UTC}
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    restart: unless-stopped
+    network_mode: "service:gluetun"
+    volumes:
+      - ${CONFIG_ROOT}/qbittorrent:/config
+      - ${DATA_ROOT}:/data
+    environment:
+      - PUID=${PUID:-0}
+      - PGID=${PGID:-0}
+      - TZ=${TZ:-UTC}
+      - WEBUI_PORT=8086
+    depends_on:
+      gluetun:
+        condition: service_healthy
+
+  # Usenet, behind the VPN like qBittorrent. Set Config → Special →
+  # host_whitelist to include `gluetun, lyra`; the *arrs/ROMarr reach it at
+  # http://gluetun:8080. Completed/incomplete dirs: /data/downloads/usenet and
+  # /data/downloads/incomplete-usenet (same filesystem as the library).
+  sabnzbd:
+    image: lscr.io/linuxserver/sabnzbd:latest
+    container_name: sabnzbd
+    restart: unless-stopped
+    network_mode: "service:gluetun"
+    volumes:
+      - ${CONFIG_ROOT}/sabnzbd:/config
+      - ${DATA_ROOT}:/data
+    environment:
+      - PUID=${PUID:-0}
+      - PGID=${PGID:-0}
+      - TZ=${TZ:-UTC}
+    depends_on:
+      gluetun:
+        condition: service_healthy
+
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    restart: unless-stopped
+    networks:
+      - media-net
+    ports:
+      - "8096:8096"
+    volumes:
+      - ${CONFIG_ROOT}/jellyfin/config:/config
+      - ${CONFIG_ROOT}/jellyfin/cache:/cache
+      - ${DATA_ROOT}/media:/data/media:ro
+    # VAAPI on the Radeon 680M. Rootless: the podman service account is in
+    # render/video on the host; keep-groups carries those supplementary groups
+    # into the container so /dev/dri/renderD128 is usable. Enable it in
+    # Dashboard → Playback → Transcoding → Hardware acceleration = VAAPI,
+    # device /dev/dri/renderD128.
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - keep-groups
+    environment:
+      - TZ=${TZ:-UTC}
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    restart: unless-stopped
+    networks:
+      - media-net
+    ports:
+      - "8989:8989"
+    volumes:
+      - ${CONFIG_ROOT}/sonarr:/config
+      - ${DATA_ROOT}:/data
+    environment:
+      - PUID=${PUID:-0}
+      - PGID=${PGID:-0}
+      - TZ=${TZ:-UTC}
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    restart: unless-stopped
+    networks:
+      - media-net
+    ports:
+      - "7878:7878"
+    volumes:
+      - ${CONFIG_ROOT}/radarr:/config
+      - ${DATA_ROOT}:/data
+    environment:
+      - PUID=${PUID:-0}
+      - PGID=${PGID:-0}
+      - TZ=${TZ:-UTC}
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    restart: unless-stopped
+    networks:
+      - media-net
+    ports:
+      - "9696:9696"
+    volumes:
+      - ${CONFIG_ROOT}/prowlarr:/config
+    environment:
+      - PUID=${PUID:-0}
+      - PGID=${PGID:-0}
+      - TZ=${TZ:-UTC}
+
+  # --- games: RomM (library + player) and ROMarr (finds/grabs ROMs) ---------
+  romm-db:
+    image: mariadb:latest
+    container_name: romm-db
+    restart: unless-stopped
+    networks:
+      - media-net
+    volumes:
+      - ${CONFIG_ROOT}/romm/db:/var/lib/mysql
+    environment:
+      - MARIADB_RANDOM_ROOT_PASSWORD=yes
+      - MARIADB_DATABASE=romm
+      - MARIADB_USER=romm
+      - MARIADB_PASSWORD=${ROMM_DB_PASSWORD}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  romm:
+    image: rommapp/romm:latest
+    container_name: romm
+    restart: unless-stopped
+    networks:
+      - media-net
+    ports:
+      - "8090:8080"
+    volumes:
+      # <platform>/ folders under /data/roms on the USB drive.
+      - ${DATA_ROOT}/roms:/romm/library/roms
+      - ${CONFIG_ROOT}/romm/resources:/romm/resources
+      - ${CONFIG_ROOT}/romm/assets:/romm/assets
+      - ${CONFIG_ROOT}/romm/config:/romm/config
+      - ${CONFIG_ROOT}/romm/redis:/redis-data
+    environment:
+      - TZ=${TZ:-UTC}
+      - DB_HOST=romm-db
+      - DB_NAME=romm
+      - DB_USER=romm
+      - DB_PASSWD=${ROMM_DB_PASSWORD}
+      - ROMM_AUTH_SECRET_KEY=${ROMM_AUTH_SECRET_KEY}
+      - ROMM_BASE_URL=${ROMM_BASE_URL:-http://lyra:8090}
+      - HASHEOUS_API_ENABLED=true
+    depends_on:
+      romm-db:
+        condition: service_healthy
+
+  romarr:
+    image: ghcr.io/blizzhacker/romarr:latest
+    container_name: romarr
+    restart: unless-stopped
+    networks:
+      - media-net
+    ports:
+      - "6868:6868"
+    volumes:
+      - ${CONFIG_ROOT}/romarr:/config
+      # Whole /data, so completed downloads and the ROM library share a
+      # filesystem path with qBittorrent's.
+      - ${DATA_ROOT}:/data
+    environment:
+      - PUID=${PUID:-0}
+      - PGID=${PGID:-0}
+      - TZ=${TZ:-UTC}
+      - LIBRARY_KIND=romm
+      - LIBRARY_URL=http://romm:8080
+      - LIBRARY_USERNAME=romarr   # create this (non-admin) user in RomM
+      - LIBRARY_PATH=/data/roms
+      - PROWLARR_URL=http://prowlarr:9696   # no URL base on lyra
+      - QBITTORRENT_URL=http://gluetun:8086
+      - SABNZBD_URL=http://gluetun:8080
+    depends_on:
+      - romm
+
+networks:
+  media-net:
+    name: media-net
