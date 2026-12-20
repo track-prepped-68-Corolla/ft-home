@@ -133,15 +133,20 @@ in
   # Per-app config dirs on the NVMe, owned by the service account (container
   # root under rootless podman). Created up front so a bind mount never fails
   # on a missing source or gets materialised with the wrong owner.
+  # List every intermediate dir too (jellyfin, romm): one tmpfiles creates
+  # implicitly is root-owned, and tmpfiles then refuses the podman → root
+  # "unsafe path transition" and skips everything beneath it.
   systemd.tmpfiles.rules = map (dir: "d ${configRoot}/${dir} 0750 ${cCfg.user} ${cCfg.user} -") [
     ""
     "qbittorrent"
     "sabnzbd"
+    "jellyfin"
     "jellyfin/config"
     "jellyfin/cache"
     "sonarr"
     "radarr"
     "prowlarr"
+    "romm"
     "romm/db"
     "romm/resources"
     "romm/assets"
