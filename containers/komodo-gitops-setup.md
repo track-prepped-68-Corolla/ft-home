@@ -12,7 +12,7 @@ sections A and B on **strix**, top to bottom.
   `containers/` over the API.
 - **Done — Periphery secret injection (sections A + B):** `ft.vmSecrets` +
   `shareSecrets` are on, the guest recipient is in `.sops.yaml`,
-  `var/secrets/komodo.yaml` exists, and `ft.komodo.secrets.periphery` is on.
+  `var/secrets/shared/komodo.yaml` exists, and `ft.komodo.secrets.periphery` is on.
   After the deploy that turns it on, run `sudo microvm -Ru vm-komodo` (a
   plain `ft switch` doesn't rebuild the guest).
 - `containers/*.env` sidecars are scaffolded. `ft komodo-sync` embeds
@@ -94,10 +94,10 @@ ft switch
          - age: [*strix, *lyra, *yubikey]
    ```
 
-3. Create `var/secrets/komodo.yaml` with the periphery `[secrets]`:
+3. Create `var/secrets/shared/komodo.yaml` with the periphery `[secrets]`:
 
    ```sh
-   sops var/secrets/komodo.yaml
+   sops var/secrets/shared/komodo.yaml
    ```
    ```yaml
    komodo:
@@ -257,7 +257,7 @@ framework defaults baked into the Nix store. To move them into sops:
 1. In the Komodo UI, change the `admin` password (the init password only
    applies to a fresh database).
 2. `./vm-komodo-runbook.sh komodo-env` — adds `komodo.env` to
-   `var/secrets/komodo.yaml` (random JWT/webhook secrets; the DB password is read
+   `var/secrets/shared/komodo.yaml` (random JWT/webhook secrets; the DB password is read
    from the guest's `/opt/komodo/creds.env`, i.e. what Postgres was initialised
    with — re-running it on an existing `komodo.env` fixes just that line). Commit + push.
 3. Only then set `ft.komodo.sopsEnv.enable = true;` in `vms/vm-komodo` and

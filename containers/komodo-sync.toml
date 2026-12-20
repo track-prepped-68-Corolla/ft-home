@@ -24,7 +24,7 @@ environment = """
 #
 # `ft komodo-sync` embeds this file as the stack's `environment`. Values here
 # are NOT secret; real secret values live in the Periphery [secrets] block
-# (var/secrets/komodo.yaml, key komodo/periphery_secrets) and are referenced by
+# (var/secrets/shared/komodo.yaml, key komodo/periphery_secrets) and are referenced by
 # name via [[KEY]]. See containers/komodo-gitops-setup.md.
 
 # --- Lemonade (runs natively on strix, ft.amdAi) ---
@@ -99,7 +99,7 @@ environment = """
 #
 # `ft komodo-sync` embeds this file as the stack's `environment`, so every
 # ${VAR} in the compose resolves. Values here are NOT secret. Real secret
-# values live in the Periphery [secrets] block (var/secrets/komodo.yaml, key
+# values live in the Periphery [secrets] block (var/secrets/shared/komodo.yaml, key
 # komodo/periphery_secrets); this file only references them by name via [[KEY]].
 # See containers/komodo-gitops-setup.md.
 
