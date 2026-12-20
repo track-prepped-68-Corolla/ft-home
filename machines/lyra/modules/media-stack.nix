@@ -23,29 +23,29 @@
 #      then, once this config is deployed and the drive is mounted:
 #        sudo install -d -o podman -g podman \
 #          /mnt/media/data/{downloads,media/tv,media/movies,roms}
-#   2. Create var/secrets/lyra.yaml (lyra-only recipients, see .sops.yaml):
-#        sops var/secrets/lyra.yaml
-#      with:
-#        komodo:
-#            env: |
-#                KOMODO_DATABASE_PASSWORD=<openssl rand -hex 24>
-#                KOMODO_INIT_ADMIN_PASSWORD=<your Komodo admin password>
-#                KOMODO_JWT_SECRET=<openssl rand -hex 32>
-#                KOMODO_WEBHOOK_SECRET=<openssl rand -hex 32>
-#            periphery_secrets: |
-#                [secrets]
-#                WIREGUARD_PRIVATE_KEY = "<a NEW ProtonVPN WireGuard key for lyra>"
-#                ROMM_DB_PASSWORD      = "<openssl rand -hex 24>"
-#                ROMM_AUTH_SECRET_KEY  = "<openssl rand -hex 32>"
-#      (lyra needs its own ProtonVPN key: one key can't hold two tunnels at
-#      once, so reusing strix's would knock one of them offline.)
+#   2. Let lyra read strix's Komodo secrets (var/secrets/komodo.yaml — the
+#      same Komodo credentials and Periphery [secrets] vm-komodo uses):
+#      a. On lyra: `sudo cat /var/lib/sops-nix/key.pub` prints its
+#         post-quantum age1pq1… recipient (ft.sops.usePQ). Add it to
+#         var/secrets/.sops.yaml as `&lyra_pq` and to the komodo\.yaml
+#         creation_rule (not the classical &lyra — see the hard rules).
+#      b. On strix (it can decrypt komodo.yaml):
+#           sops updatekeys var/secrets/komodo.yaml
+#      c. Add lyra's own VPN key next to strix's in komodo/periphery_secrets
+#         (`sops var/secrets/komodo.yaml`):
+#           LYRA_WIREGUARD_PRIVATE_KEY = "<a ProtonVPN WireGuard key for lyra>"
+#         A separate key is strongly recommended: two hosts on one key fight
+#         over the same peer whenever gluetun lands both on one server, and
+#         both tunnels drop. Pasting strix's key works only until that
+#         happens.
 #   3. Flip komodoReady below to true and deploy. Komodo comes up on
 #      http://lyra:9120 with real credentials — never the store defaults.
 #   4. Auto-reconcile Komodo with containers/lyra/ on every switch: in
 #      Komodo (http://lyra:9120) → Settings → API Keys, create a key, add it
-#      to var/secrets/lyra.yaml as
+#      to var/secrets/komodo.yaml (lyra's own key — strix's api_env is for
+#      vm-komodo's instance and doesn't exist on lyra's):
 #        komodo:
-#            api_env: |
+#            lyra_api_env: |
 #                KOMODO_API_KEY=K-...
 #                KOMODO_API_SECRET=S-...
 #      then flip autoApplyReady below to true and deploy. The sync manifest
@@ -60,15 +60,16 @@ let
 
   mediaMount = "/mnt/media";
   configRoot = "${cCfg.dataDir}/media";
-  lyraSecrets = "${config.ft.repoPath}/var/secrets/lyra.yaml";
+  # strix's vm-komodo secrets, shared with lyra (bring-up step 2).
+  komodoSecrets = "${config.ft.repoPath}/var/secrets/komodo.yaml";
 
-  # Gate for everything that needs var/secrets/lyra.yaml (bring-up step 2).
+  # Gate for everything that needs lyra on komodo.yaml (bring-up step 2).
   # Komodo stays off until then, rather than starting on the tailnet with the
   # store-baked admin/admin defaults.
   komodoReady = false;
 
   # Gate for the GitOps auto-apply (bring-up step 4): needs komodoReady plus
-  # komodo/api_env in lyra.yaml, which only exists once Komodo is running.
+  # komodo/lyra_api_env in komodo.yaml, which only exists once Komodo runs.
   autoApplyReady = false;
 in
 {
@@ -165,14 +166,15 @@ in
     autoApply = {
       enable = autoApplyReady;
       containersDir = "containers/lyra";
+      apiEnvSecret = "komodo/lyra_api_env";
     };
   };
 
-  # lyra's Komodo secrets live in their own file, encrypted to lyra only —
-  # not in secrets.yaml, which strix can also decrypt.
+  # Shared with strix's vm-komodo: same Komodo credentials and Periphery
+  # [secrets], read from komodo.yaml rather than lyra's default secrets.yaml.
   sops.secrets = lib.mkIf komodoReady {
-    "komodo/env".sopsFile = lyraSecrets;
-    "komodo/periphery_secrets".sopsFile = lyraSecrets;
-    "komodo/api_env" = lib.mkIf autoApplyReady { sopsFile = lyraSecrets; };
+    "komodo/env".sopsFile = komodoSecrets;
+    "komodo/periphery_secrets".sopsFile = komodoSecrets;
+    "komodo/lyra_api_env" = lib.mkIf autoApplyReady { sopsFile = komodoSecrets; };
   };
 }
