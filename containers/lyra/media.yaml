@@ -168,6 +168,31 @@ services:
       - PGID=${PGID:-0}
       - TZ=${TZ:-UTC}
 
+  # --- requests: Seerr (successor to Jellyseerr) ----------------------------
+  # Request shows/movies; hands requests to Sonarr and Radarr. Used from inside
+  # Jellyfin via the Jellyfin Enhanced plugin (Seerr results in Jellyfin's
+  # search, with a Request button), so there's no separate TV shortcut; its own
+  # UI is at http://lyra:5055. In its setup wizard use the container names on
+  # media-net: http://jellyfin:8096, sonarr:8989, radarr:7878.
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: seerr
+    restart: unless-stopped
+    # The image runs as uid 1000 (node), which under rootless podman maps to a
+    # subuid that can't write the podman-owned config dir. Run as container
+    # root (= the host's podman account), like the PUID=0 linuxserver images.
+    user: "0:0"
+    init: true
+    networks:
+      - media-net
+    ports:
+      - "5055:5055"
+    volumes:
+      - ${CONFIG_ROOT}/seerr:/app/config
+    environment:
+      - TZ=${TZ:-UTC}
+      - LOG_LEVEL=info
+
   # --- games: RomM (library + player) and ROMarr (finds/grabs ROMs) ---------
   romm-db:
     image: mariadb:latest

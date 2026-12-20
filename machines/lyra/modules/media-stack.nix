@@ -147,6 +147,7 @@ in
     "sonarr"
     "radarr"
     "prowlarr"
+    "seerr"
     "romm"
     "romm/db"
     "romm/resources"
