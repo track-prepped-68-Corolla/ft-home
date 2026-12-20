@@ -100,15 +100,14 @@ services:
       - ${CONFIG_ROOT}/jellyfin/config:/config
       - ${CONFIG_ROOT}/jellyfin/cache:/cache
       - ${DATA_ROOT}/media:/data/media:ro
-    # VAAPI on the Radeon 680M. Rootless: the podman service account is in
-    # render/video on the host; keep-groups carries those supplementary groups
-    # into the container so /dev/dri/renderD128 is usable. Enable it in
-    # Dashboard → Playback → Transcoding → Hardware acceleration = VAAPI,
-    # device /dev/dri/renderD128.
+    # VAAPI on the Radeon 680M. No group_add: systemd creates render nodes
+    # mode 0666, so /dev/dri/renderD128 is usable without the render group
+    # (and podman's `keep-groups` only works from its CLI — over the Docker
+    # API that Komodo uses it is looked up as a literal group and fails).
+    # Enable it in Dashboard → Playback → Transcoding → Hardware acceleration
+    # = VAAPI, device /dev/dri/renderD128.
     devices:
       - /dev/dri:/dev/dri
-    group_add:
-      - keep-groups
     environment:
       - TZ=${TZ:-UTC}
 
