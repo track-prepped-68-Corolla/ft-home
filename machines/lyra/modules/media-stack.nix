@@ -41,9 +41,17 @@
 #      once, so reusing strix's would knock one of them offline.)
 #   3. Flip komodoReady below to true and deploy. Komodo comes up on
 #      http://lyra:9120 with real credentials — never the store defaults.
-#   4. Auto-reconcile (pending the framework's per-directory komodo-sync):
-#      create a Komodo API key, add komodo/api_env to lyra.yaml, run
-#      `ft komodo-sync` for containers/lyra, and enable ft.komodo.autoApply.
+#   4. Auto-reconcile Komodo with containers/lyra/ on every switch: in
+#      Komodo (http://lyra:9120) → Settings → API Keys, create a key, add it
+#      to var/secrets/lyra.yaml as
+#        komodo:
+#            api_env: |
+#                KOMODO_API_KEY=K-...
+#                KOMODO_API_SECRET=S-...
+#      then flip autoApplyReady below to true and deploy. The sync manifest
+#      (containers/lyra/komodo-sync.toml) is regenerated with
+#        ft komodo-sync lyra
+#      after adding or removing a compose file in containers/lyra/.
 # =============================================================================
 { config, lib, ... }:
 let
@@ -58,6 +66,10 @@ let
   # Komodo stays off until then, rather than starting on the tailnet with the
   # store-baked admin/admin defaults.
   komodoReady = false;
+
+  # Gate for the GitOps auto-apply (bring-up step 4): needs komodoReady plus
+  # komodo/api_env in lyra.yaml, which only exists once Komodo is running.
+  autoApplyReady = false;
 in
 {
   # --- USB media drive ---
@@ -148,6 +160,12 @@ in
     ];
     sopsEnv.enable = true;
     secrets.periphery.enable = true;
+    # Reconcile only lyra's own stacks (containers/lyra/), never strix's
+    # containers/ — each Komodo instance applies its own sync manifest.
+    autoApply = {
+      enable = autoApplyReady;
+      containersDir = "containers/lyra";
+    };
   };
 
   # lyra's Komodo secrets live in their own file, encrypted to lyra only —
@@ -155,5 +173,6 @@ in
   sops.secrets = lib.mkIf komodoReady {
     "komodo/env".sopsFile = lyraSecrets;
     "komodo/periphery_secrets".sopsFile = lyraSecrets;
+    "komodo/api_env" = lib.mkIf autoApplyReady { sopsFile = lyraSecrets; };
   };
 }

@@ -206,13 +206,15 @@ Kept for reference, or for setting up another host such as mimir.
    GitHub URL), then commit + push it:
 
    ```sh
-   ft komodo-sync Local ""       # writes containers/komodo-sync.toml
-                                  # Args are positional (just): `server account`.
+   ft komodo-sync "" Local ""    # writes containers/komodo-sync.toml
+                                  # Args are positional (just): `host server
+                                  # account`. host "" = containers/ itself (a
+                                  # name like `lyra` targets containers/lyra/).
                                   # server must match ft.komodo.serverName
                                   # ("Local"). `ft komodo-sync account=` sets
-                                  # the SERVER to "account=". This repo is
+                                  # the HOST to "account=". This repo is
                                   # public, so ALWAYS run it as:
-                                  #   ft komodo-sync Local ""
+                                  #   ft komodo-sync "" Local ""
                                   # (no git account → anonymous clone). With
                                   # an account, every stack deploy fails with
                                   # "Did not find token ... for git account".
@@ -243,7 +245,7 @@ Kept for reference, or for setting up another host such as mimir.
 - If a stack updated on a push but didn't redeploy, force it (Komodo #1120):
 
   ```sh
-  ft komodo-deploy media      # one stack
+  ft komodo-deploy "" media   # one stack (first arg is the host folder; "" = containers/)
   ft komodo-deploy            # all stacks
   ```
 
@@ -263,7 +265,7 @@ framework defaults baked into the Nix store. To move them into sops:
 
 ## Notes
 
-- `ft komodo-apply` / `ft komodo-deploy [stack]` find the Komodo URL and API
+- `ft komodo-apply` / `ft komodo-deploy [host] [stack]` find the Komodo URL and API
   key themselves (from `/etc/ft/komodo/vm-komodo.env`, written by
   `ft.komodoApply`, reading the key via sudo) — no `KOMODO_*` exports needed.
 
