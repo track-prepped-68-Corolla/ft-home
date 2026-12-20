@@ -50,6 +50,16 @@ services:
       # → Web UI → "Bypass authentication for clients on localhost" ticked.
       - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -O- --retry-connrefused --post-data "json={\"listen_port\":{{PORTS}}}" http://127.0.0.1:8086/api/v2/app/setPreferences 2>&1'
       - TZ=${TZ:-UTC}
+    # The image's own HEALTHCHECK, spelled out: podman's Docker-compatible API
+    # doesn't surface an image-level healthcheck, so without this compose
+    # fails qbittorrent/sabnzbd's `service_healthy` dependency with
+    # "container gluetun has no healthcheck configured".
+    healthcheck:
+      test: ["CMD", "/gluetun-entrypoint", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
 
   qbittorrent:
     image: lscr.io/linuxserver/qbittorrent:latest
@@ -100,15 +110,14 @@ services:
       - ${CONFIG_ROOT}/jellyfin/config:/config
       - ${CONFIG_ROOT}/jellyfin/cache:/cache
       - ${DATA_ROOT}/media:/data/media:ro
-    # VAAPI on the Radeon 680M. Rootless: the podman service account is in
-    # render/video on the host; keep-groups carries those supplementary groups
-    # into the container so /dev/dri/renderD128 is usable. Enable it in
-    # Dashboard → Playback → Transcoding → Hardware acceleration = VAAPI,
-    # device /dev/dri/renderD128.
+    # VAAPI on the Radeon 680M. No group_add: systemd creates render nodes
+    # mode 0666, so /dev/dri/renderD128 is usable without the render group
+    # (and podman's `keep-groups` only works from its CLI — over the Docker
+    # API that Komodo uses it is looked up as a literal group and fails).
+    # Enable it in Dashboard → Playback → Transcoding → Hardware acceleration
+    # = VAAPI, device /dev/dri/renderD128.
     devices:
       - /dev/dri:/dev/dri
-    group_add:
-      - keep-groups
     environment:
       - TZ=${TZ:-UTC}
 
