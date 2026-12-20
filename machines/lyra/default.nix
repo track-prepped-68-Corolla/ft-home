@@ -91,6 +91,11 @@ in
   # controller back on and the dongle sends a USB remote-wakeup. Also needs USB
   # wake from S3 allowed in the BIOS.
   ft.gaming.controllerWake.enable = true;
+  # Lossless Scaling frame generation (lsfg-vk Vulkan layer + lsfg-vk-ui).
+  # Needs Lossless Scaling owned and installed in media's Steam library (force
+  # a Proton tool on it so Steam downloads it); configure profiles with
+  # lsfg-vk-ui from Desktop Mode.
+  ft.gaming.losslessScaling.enable = true;
   # Steam Frame standalone shell — PC host (WiVRn server). lyra has no joe
   # user; headset input goes to media, the autologin TV-session user.
   ft.frameShell = {
@@ -230,7 +235,15 @@ in
   # Loader + a Catppuccin theme) are installed from Decky's own store into
   # /var/lib/decky-loader. Decky also needs Steam's CEF remote debugging,
   # enabled for media in users/media (.cef-enable-remote-debugging).
-  jovian.decky-loader.enable = true;
+  jovian.decky-loader = {
+    enable = true;
+    # Run plugins as the Steam user (as SteamOS does with `deck`), not Jovian's
+    # default isolated `decky` system user. Plugins resolve ~ to this user's
+    # home: as `decky` (home /var/lib/decky-loader) Decky LSFG-VK couldn't see
+    # media's Steam library to find Lossless Scaling, and installed its `~/lsfg`
+    # launcher where media's games can't reach it.
+    user = "media";
+  };
 
   # Keep Gaming Mode's colors stable when the cursor auto-hides. gamescope
   # composites on the GPU (applying its color pipeline in a shader) only while

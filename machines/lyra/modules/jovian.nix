@@ -40,6 +40,16 @@ in
       autoStart = lib.mkDefault cfg.autoStart;
       user = lib.mkDefault cfg.user;
       desktopSession = lib.mkDefault cfg.desktopSession;
+      # Gaming Mode launches Jovian's own Steam package directly
+      # (gamescope-session's steam-launcher), not programs.steam's final
+      # wrapper, so nixpkgs' STEAM_EXTRA_COMPAT_TOOLS_PATHS never reaches it
+      # and extraCompatPackages (e.g. ft.gaming's Proton-GE) is missing from
+      # the compatibility tool list. Pass it through the session environment.
+      environment = lib.optionalAttrs (config.programs.steam.extraCompatPackages != [ ]) {
+        STEAM_EXTRA_COMPAT_TOOLS_PATHS =
+          lib.makeSearchPathOutput "steamcompattool" ""
+            config.programs.steam.extraCompatPackages;
+      };
     };
   };
 }
