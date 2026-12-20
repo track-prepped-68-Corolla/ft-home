@@ -193,6 +193,25 @@ services:
       - TZ=${TZ:-UTC}
       - LOG_LEVEL=info
 
+  # --- YouTube: Pinchflat (yt-dlp channel/playlist subscriptions) ------------
+  # Follows channels/playlists and downloads new uploads into
+  # media/youtube on the USB drive, which Jellyfin scans as its own library
+  # (/data/media/youtube inside Jellyfin). Web UI: http://lyra:8945. Not routed
+  # through gluetun: YouTube needs no VPN, and it keeps the tunnel for torrents.
+  pinchflat:
+    image: ghcr.io/kieraneglin/pinchflat:latest
+    container_name: pinchflat
+    restart: unless-stopped
+    networks:
+      - media-net
+    ports:
+      - "8945:8945"
+    volumes:
+      - ${CONFIG_ROOT}/pinchflat:/config
+      - ${DATA_ROOT}/media/youtube:/downloads
+    environment:
+      - TZ=${TZ:-UTC}
+
   # --- games: RomM (library + player) and ROMarr (finds/grabs ROMs) ---------
   romm-db:
     image: mariadb:latest

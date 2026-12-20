@@ -10,7 +10,7 @@
 # Gaming Mode always wins under contention.
 #
 # Storage split: app config/databases on the NVMe (ft.containers.dataDir),
-# bulk data (downloads, tv/movies, roms) on the USB HDD at /mnt/media.
+# bulk data (downloads, tv/movies/youtube, roms) on the USB HDD at /mnt/media.
 #
 # Web UIs are reachable on the tailnet only: ft.tailscale trusts tailscale0,
 # and rootless podman's published ports are ordinary host sockets, so the NixOS
@@ -22,7 +22,7 @@
 #        sudo mkfs.ext4 -L lyra-media /dev/sdX
 #      then, once this config is deployed and the drive is mounted:
 #        sudo install -d -o podman -g podman \
-#          /mnt/media/data/{downloads,media/tv,media/movies,roms}
+#          /mnt/media/data/{downloads,media/tv,media/movies,media/youtube,roms}
 #   2. Let lyra read strix's Komodo secrets (var/secrets/komodo.yaml — the
 #      same Komodo credentials and Periphery [secrets] vm-komodo uses):
 #      a. On lyra: `sudo cat /var/lib/sops-nix/key.pub` prints its
@@ -148,6 +148,7 @@ in
     "radarr"
     "prowlarr"
     "seerr"
+    "pinchflat"
     "romm"
     "romm/db"
     "romm/resources"
