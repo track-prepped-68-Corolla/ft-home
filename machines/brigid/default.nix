@@ -6,7 +6,7 @@
 # nixosConfigurations.brigid.
 #
 # PURPOSE
-#   jen's ThinkPad T14, with joe and admin kept as administrators.
+#   jen's ThinkPad T14, shared with joe and admin (all have sudo).
 #   Also a secondary machine to provision/back up from, so strix can be wiped and
 #   rebuilt to the new standard without losing a working provisioning system.
 #   Leaner than strix: no gaming, no 3D modeling, no hardware-specific tuning
@@ -35,8 +35,10 @@
 
   ft.users = {
     mainUser = "joe";
-    superUsers = [ "joe" ];
-    normalUsers = [ "jen" ]; # no sudo; move to superUsers to grant it
+    superUsers = [
+      "joe"
+      "jen"
+    ];
     u2f.mappings.joe = "v+e+ZRyIL4d1FLrvbYhngm1tii+MlU2KAxoJd1b6OBNAe+bZ5h6l5ycVBhsOk+Dkm4Npok3XYT0PQtElOpr6hQ==,CRTxD7nPfvMv59eurT72PVdEKDjfx+a8jj8nzzkzd9lrvB/wpepu17QDRfOm5Du2PmR+Uas8glT+/rEStt+sEA==,es256,+presence%";
   };
   # First-boot passwords only; change both with `passwd` after install.
