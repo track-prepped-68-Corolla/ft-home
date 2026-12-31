@@ -1,12 +1,13 @@
 # =============================================================================
-# brigid — Host Configuration (backup / provisioning laptop)
+# brigid — Host Configuration (ThinkPad T14: jen's laptop + backup provisioner)
 # =============================================================================
 #
 # Discovered by the generator at machines/brigid/default.nix and becomes
 # nixosConfigurations.brigid.
 #
 # PURPOSE
-#   A secondary machine to provision/back up from, so strix can be wiped and
+#   jen's ThinkPad T14, with joe and admin kept as administrators.
+#   Also a secondary machine to provision/back up from, so strix can be wiped and
 #   rebuilt to the new standard without losing a working provisioning system.
 #   Leaner than strix: no gaming, no 3D modeling, no hardware-specific tuning
 #   (GPU/kernel/vendor all autodetect via facter + the autodetecting modules).
@@ -28,14 +29,19 @@
 
   # --- IDENTITY ---
   networking.hostName = "brigid";
-  ft.repoPath = lib.strings.trim (builtins.readFile ../../var/local/repoPath);
+  # Where `ft deploy` stages this repo. Not var/local/repoPath: that file holds
+  # strix's checkout path, which doesn't exist here (same as lyra).
+  ft.repoPath = "/src/ft-home";
 
   ft.users = {
     mainUser = "joe";
     superUsers = [ "joe" ];
+    normalUsers = [ "jen" ]; # no sudo; move to superUsers to grant it
     u2f.mappings.joe = "v+e+ZRyIL4d1FLrvbYhngm1tii+MlU2KAxoJd1b6OBNAe+bZ5h6l5ycVBhsOk+Dkm4Npok3XYT0PQtElOpr6hQ==,CRTxD7nPfvMv59eurT72PVdEKDjfx+a8jj8nzzkzd9lrvB/wpepu17QDRfOm5Du2PmR+Uas8glT+/rEStt+sEA==,es256,+presence%";
   };
+  # First-boot passwords only; change both with `passwd` after install.
   users.users.joe.initialPassword = "nixos";
+  users.users.jen.initialPassword = "nixos";
   users.mutableUsers = true;
 
   # --- DESKTOP / DAILY DRIVER (leaner than strix: no gaming, no 3D) ---
