@@ -13,9 +13,8 @@
 #   (GPU/kernel/vendor all autodetect via facter + the autodetecting modules).
 #
 # NEW STANDARD — STAGED
-#   v1 here: ft.diskBtrfs + LUKS (the only wipe-requiring pieces).
+#   v1 here: ft.diskBtrfs, without LUKS (encrypting later needs a wipe).
 #   Layered on post-install once the framework features land (no further wipe):
-#     - TPM-backed LUKS unlock  (systemd-cryptenroll adds a keyslot)
 #     - TPM-backed Limine Secure Boot
 #     - systemd-homed
 # =============================================================================
@@ -72,17 +71,10 @@
   # --- KERNEL: stock latest mainline (not the CachyOS kernel strix runs) ---
   boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
 
-  # --- NEW STANDARD: btrfs + LUKS with TPM2+PIN unlock ---
-  # Until the TPM keyslot is enrolled post-install, boot falls back to the
-  # passphrase keyslot. Enroll once after install:
-  #   sudo systemd-cryptenroll --tpm2-device=auto --tpm2-with-pin=yes <luks-partition>
+  # --- DISK: plain btrfs, deliberately not encrypted ---
   # device/confirmDevice are rewritten by select-disk.sh during deploy.
   ft.diskBtrfs = {
     enable = true;
-    luks = {
-      enable = true;
-      tpm.enable = true;
-    };
     device = "/dev/nvme0n1";
     confirmDevice = "";
   };
