@@ -66,9 +66,12 @@ in
   # media is a kiosk autologin user — no password (login is autologin-only) and
   # no screen lock (see users/media: kscreenlocker disabled), so the TV session
   # never demands credentials. admin remains the recoverable account.
-  users.users.media = {
-    extraGroups = [ "input" ];
-  };
+  # media is deliberately NOT in the `input` group: that grants raw read access
+  # to every /dev/input device (a keylogging primitive for anything running as
+  # media, e.g. game mods). Games don't need it — gamescope/Plasma open input
+  # devices via logind, Steam Input reaches controllers through the
+  # steam-hardware uaccess udev rules, and ft.frameShell grants `uinput`
+  # separately.
   users.mutableUsers = true;
 
   # --- DISPLAY MANAGER ---
