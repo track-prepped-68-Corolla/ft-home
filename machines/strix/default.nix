@@ -15,12 +15,13 @@
 #   Do not import ft-home modules directly — the generator injects them.
 #   Per-user Home Manager config belongs in users/<username>/default.nix.
 # =============================================================================
-{ lib, ... }:
+{ lib, inputs, ... }:
 
 {
   imports = [
     ./modules
     ../../modules/nixos
+    inputs.pengvin-nix.nixosModules.default
   ];
 
   # --- IDENTITY ---
@@ -153,5 +154,6 @@
   ft.claudeCode.enable = true;
 
   # --- PENGVIN ---
-  ft.pengvin.enable = true;
+  # From the pengvin-nix flake: package, menu entries, controller udev rules.
+  programs.pengvin.enable = true;
 }

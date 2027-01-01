@@ -1490,6 +1490,7 @@
     "pengvin": {
       "inputs": {
         "nixpkgs": [
+          "pengvin-nix",
           "nixpkgs"
         ],
         "rust-overlay": "rust-overlay"
@@ -1506,6 +1507,27 @@
       "original": {
         "type": "git",
         "url": "https://iris.radicle.network/z2K8fticzSEZb5PF9YDFk2GHY3V3b.git"
+      }
+    },
+    "pengvin-nix": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "pengvin": "pengvin"
+      },
+      "locked": {
+        "lastModified": 1797820300,
+        "narHash": "sha256-3wEj5NcD2YS8/xk1YVPMpFZOHADIXuQWL6HJ5Pjl5oA=",
+        "owner": "track-prepped-68-Corolla",
+        "repo": "pengvin-nix",
+        "rev": "07113a0f758734254af7d4d31c4fcd2bb58a712f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "track-prepped-68-Corolla",
+        "repo": "pengvin-nix",
+        "type": "github"
       }
     },
     "plasma-manager": {
@@ -1605,7 +1627,7 @@
           "ft-home",
           "nixpkgs-stable"
         ],
-        "pengvin": "pengvin"
+        "pengvin-nix": "pengvin-nix"
       }
     },
     "rust-analyzer-src": {
@@ -1628,6 +1650,7 @@
     "rust-overlay": {
       "inputs": {
         "nixpkgs": [
+          "pengvin-nix",
           "pengvin",
           "nixpkgs"
         ]

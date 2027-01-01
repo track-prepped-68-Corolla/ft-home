@@ -45,12 +45,11 @@
     # binary cache.
     llm-agents.url = "github:numtide/llm-agents.nix";
 
-    # PengVIn — runs the title natively on Linux over a patched RADV. Shared
-    # over Radicle; Nix fetches it through a seed node's git-over-HTTPS
-    # endpoint. Follows nixpkgs: there is no binary cache to preserve (it
-    # always builds from source), so this only avoids a second nixpkgs.
-    pengvin = {
-      url = "git+https://iris.radicle.network/z2K8fticzSEZb5PF9YDFk2GHY3V3b.git";
+    # PengVIn (Xbox Series title runner over a patched RADV), packaged with a
+    # programs.pengvin NixOS module. Follows nixpkgs: PengVIn has no binary
+    # cache to preserve, so this only avoids a second nixpkgs.
+    pengvin-nix = {
+      url = "github:track-prepped-68-Corolla/pengvin-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
